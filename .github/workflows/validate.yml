@@ -28,7 +28,7 @@ env:
 jobs:
   pack:
     name: Build and pack
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
 
     steps:
@@ -43,16 +43,24 @@ jobs:
         with:
           global-json-file: ./global.json
 
-      - name: Cache NuGet packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Restore NuGet cache
+        id: nuget-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ env.NUGET_PACKAGES }}
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', 'global.json', 'nuget.config') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-nuget-v2-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'Directory.Build.props', 'global.json', 'nuget.config') }}
           restore-keys: |
-            ${{ runner.os }}-nuget-
+            ${{ runner.os }}-${{ runner.arch }}-nuget-v2-
 
       - name: Restore
         run: dotnet restore headless-sdk.slnx
+
+      - name: Save NuGet cache
+        if: steps.nuget-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
 
       - name: Build
         run: dotnet build headless-sdk.slnx --configuration "${{ env.CONFIGURATION }}" --no-restore --no-incremental -p:GeneratePackageOnBuild=false -v:minimal -nologo
@@ -109,7 +117,7 @@ jobs:
   tests:
     name: Tests (${{ matrix.shard }}${{ matrix.consumer-sdk && format(', SDK {0}', matrix.consumer-sdk) || '' }})
     needs: pack
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -121,43 +129,49 @@ jobs:
         # exactly one shard without editing this list.
         # Each shard runs against consumer builds on the pinned SDK (empty consumer-sdk) and again on
         # the .NET 10 SDK, so both supported SDK lines are validated from one set of packed packages.
-        shard: [project-types, coverage, build-policy, rest]
+        shard: [project-types, build-policy, packaging, frameworks-restore, coverage-analyzers, rest]
         consumer-sdk: ["", "10.0.100"]
         include:
           - shard: project-types
             filter: >-
               --filter-class "Headless.NET.Sdk.Tests.Integrations.SdkProjectTypesTests"
-              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractTargetFrameworksTests"
-              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractFileAppsTests"
-          - shard: coverage
-            filter: >-
-              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractCoverageAssetsTests"
-              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractEvaluationTests"
-              --filter-class "Headless.NET.Sdk.Tests.Integrations.SdkScaffoldingTests"
-              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractCoverageTests"
           - shard: build-policy
             filter: >-
               --filter-class "Headless.NET.Sdk.Tests.Integrations.SdkBuildPolicyTests"
-              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractCiRestoreTests"
+          - shard: packaging
+            filter: >-
               --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractPackagingTests"
+              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractFileAppsTests"
+          - shard: frameworks-restore
+            filter: >-
+              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractTargetFrameworksTests"
+              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractCiRestoreTests"
+              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractEvaluationTests"
+              --filter-class "Headless.NET.Sdk.Tests.Integrations.SdkScaffoldingTests"
+          - shard: coverage-analyzers
+            filter: >-
+              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractCoverageAssetsTests"
+              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractCoverageTests"
+              --filter-class "Headless.NET.Sdk.Tests.Integrations.ContractAnalyzersTests"
           - shard: rest
             filter: >-
               --filter-not-class "Headless.NET.Sdk.Tests.Integrations.SdkProjectTypesTests"
-              --filter-not-class "Headless.NET.Sdk.Tests.Integrations.ContractTargetFrameworksTests"
+              --filter-not-class "Headless.NET.Sdk.Tests.Integrations.SdkBuildPolicyTests"
+              --filter-not-class "Headless.NET.Sdk.Tests.Integrations.ContractPackagingTests"
               --filter-not-class "Headless.NET.Sdk.Tests.Integrations.ContractFileAppsTests"
-              --filter-not-class "Headless.NET.Sdk.Tests.Integrations.ContractCoverageAssetsTests"
+              --filter-not-class "Headless.NET.Sdk.Tests.Integrations.ContractTargetFrameworksTests"
+              --filter-not-class "Headless.NET.Sdk.Tests.Integrations.ContractCiRestoreTests"
               --filter-not-class "Headless.NET.Sdk.Tests.Integrations.ContractEvaluationTests"
               --filter-not-class "Headless.NET.Sdk.Tests.Integrations.SdkScaffoldingTests"
+              --filter-not-class "Headless.NET.Sdk.Tests.Integrations.ContractCoverageAssetsTests"
               --filter-not-class "Headless.NET.Sdk.Tests.Integrations.ContractCoverageTests"
-              --filter-not-class "Headless.NET.Sdk.Tests.Integrations.SdkBuildPolicyTests"
-              --filter-not-class "Headless.NET.Sdk.Tests.Integrations.ContractCiRestoreTests"
-              --filter-not-class "Headless.NET.Sdk.Tests.Integrations.ContractPackagingTests"
+              --filter-not-class "Headless.NET.Sdk.Tests.Integrations.ContractAnalyzersTests"
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
 
       - name: Setup .NET
@@ -171,13 +185,22 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Cache NuGet packages
+      - name: Restore NuGet cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ env.NUGET_PACKAGES }}
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/*.props', '**/*.targets', 'global.json', 'nuget.config') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-nuget-v2-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'Directory.Build.props', 'global.json', 'nuget.config') }}
           restore-keys: |
-            ${{ runner.os }}-nuget-
+            ${{ runner.os }}-${{ runner.arch }}-nuget-v2-
+
+      - name: Restore consumer NuGet HTTP cache
+        id: consumer-http-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/headless-sdk-nuget-http-cache
+          key: ${{ runner.os }}-${{ runner.arch }}-consumer-http-v1-${{ hashFiles('Directory.Packages.props', 'global.json') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-consumer-http-v1-
 
       - name: Download immutable packages
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -189,7 +212,7 @@ jobs:
         run: dotnet restore tests/Headless.NET.Sdk.Tests.Integrations/Headless.NET.Sdk.Tests.Integrations.csproj
 
       - name: Build test harness
-        run: dotnet build tests/Headless.NET.Sdk.Tests.Integrations/Headless.NET.Sdk.Tests.Integrations.csproj --configuration "${{ env.CONFIGURATION }}" --no-restore --no-incremental -v:minimal -nologo
+        run: dotnet build tests/Headless.NET.Sdk.Tests.Integrations/Headless.NET.Sdk.Tests.Integrations.csproj --configuration "${{ env.CONFIGURATION }}" --no-restore --no-incremental -p:MinVerSkip=true -p:EnableSourceLink=false -v:minimal -nologo
 
       - name: Test
         # Microsoft Testing Platform runner (global.json "test.runner"). The integration project
@@ -199,7 +222,15 @@ jobs:
           HEADLESS_PACKAGES_DIR: ${{ github.workspace }}/artifacts/packages-results
           # Pins every consumer project's global.json to this SDK; empty keeps the pinned SDK.
           HEADLESS_CONSUMER_SDK_VERSION: ${{ matrix.consumer-sdk }}
+          HEADLESS_NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/headless-sdk-nuget-http-cache
         run: dotnet test tests/Headless.NET.Sdk.Tests.Integrations/Headless.NET.Sdk.Tests.Integrations.csproj --configuration "${{ env.CONFIGURATION }}" --no-restore --no-build -- ${{ matrix.filter }} --minimum-expected-tests 1 --report-trx --results-directory ./artifacts/test-results
+
+      - name: Save consumer NuGet HTTP cache
+        if: steps.consumer-http-cache.outputs.cache-hit != 'true' && matrix.shard == 'rest' && matrix.consumer-sdk == ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/headless-sdk-nuget-http-cache
+          key: ${{ steps.consumer-http-cache.outputs.cache-primary-key }}
 
       - name: Upload test results
         if: always()

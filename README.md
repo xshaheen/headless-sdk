@@ -301,8 +301,9 @@ the listed default; explicit values win unless the behavior is identified as man
 | `EnablePackageValidation` | `true` (`false` for `PackAsTool`) | Enables Microsoft package validation for ordinary packages; Microsoft disables API compatibility validation for tool packages. Consumers may explicitly disable it. |
 | `GenerateSBOM` | `false` | Generates an SPDX SBOM inside the package when enabled. |
 | `HeadlessPinProjectReferenceVersions` | `false` | Set `true` to pack each `ProjectReference` as an exact `[x.y.z]` dependency instead of NuGet's `>= x.y.z`. See [Sibling package versions](#sibling-package-versions). |
-| `ReportAnalyzer` | `true` on CI, otherwise unset | Compiler per-analyzer timing report. It is diagnostics only and costs build time on every compile, so local and AI-agent builds leave it off. Pass `-p:ReportAnalyzer=true` to profile analyzers locally, or `-p:ReportAnalyzer=false` to silence it on CI. |
-| `HeadlessWriteAnalyzerErrorLog` | `false` | Set `true` to write Roslyn's SARIF v2.1 diagnostic log to `$(IntermediateOutputPath)analyzers.sarif` during `CoreCompile` and force build analyzers on for that compile, so verification gates can read analyzer findings without recompiling under `dotnet format analyzers`. An explicit `ErrorLog` wins, and design-time builds skip it. |
+| `ReportAnalyzer` | unset | Compiler per-analyzer timing report. It is opt-in diagnostics everywhere (local, AI-agent, and CI) because timing every analyzer callback costs build time on every compile. Pass `-p:ReportAnalyzer=true` when profiling analyzers. |
+| `HeadlessWriteAnalyzerErrorLog` | `false` | Set `true` to write Roslyn's SARIF v2.1 diagnostic log to `$(IntermediateOutputPath)analyzers.sarif` during `CoreCompile` and force build analyzers on for that compile, so verification gates can read analyzer findings without recompiling under `dotnet format analyzers`. When paired with `HeadlessAnalyzeProjectsFile`, only listed projects emit SARIF logs. An explicit `ErrorLog` wins, and design-time builds skip it. |
+| `HeadlessAnalyzeProjectsFile` | unset | Path to a newline-separated list of `MSBuildProjectName` values for build-orchestrator runs (sharded CI analyzer jobs or affected-scope local verification). Listed projects run Roslyn analyzers (and emit SARIF logs when `HeadlessWriteAnalyzerErrorLog=true`); unlisted transitive dependencies still compile normally without repeating analyzer passes. An empty or missing file is a no-op, and design-time builds skip it. |
 | `IsTestHarnessProject` | `false` | Applies test-library defaults without creating an executable test host. With `Headless.NET.Sdk.Test` it also forces `OutputType=Library`, `IsTestProject=false`, and `IsTestingPlatformApplication=false`, so `dotnet test` skips the harness. |
 | `EnableCodeCoverage` | `true` on CI, otherwise unset | Adds MTP coverage arguments when `true`. |
 | `HeadlessCoverageSettingsPath` | packaged Test SDK path | Absolute path to the SDK-owned `default.runsettings`; query this evaluated property when an external runner needs the canonical coverage denominator policy. |
@@ -368,10 +369,9 @@ On CI, the SDK authoritatively enables:
 - compiler, nullable, code-analysis, and MSBuild warnings as errors;
 - preview target-framework warnings.
 
-CI also defaults `ReportAnalyzer=true`, which prints the compiler's per-analyzer timing table so the
-analyzer budget stays visible where regressions are reviewed. Unlike the warning gate this is
-diagnostics rather than policy: it measures every analyzer callback on every compile, so local and
-AI-agent builds leave it off, and an explicit `ReportAnalyzer` value wins in both directions.
+`ReportAnalyzer` stays unset by default everywhere (local, AI-agent, and CI): it times every
+analyzer callback on every compile while most CI builds run quiet and discard the timing table.
+Pass `-p:ReportAnalyzer=true` when profiling analyzer budgets.
 
 The Microsoft `NETSDK1138` warning remains visible but non-fatal on CI. End-of-life frameworks do
 not receive security fixes, but Headless does not reject them when the selected Microsoft SDK can

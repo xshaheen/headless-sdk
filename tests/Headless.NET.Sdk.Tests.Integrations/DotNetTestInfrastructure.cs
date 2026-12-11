@@ -98,11 +98,12 @@ internal static class DotNetCommandEnvironment
     // suite's duration follow network latency. The cache holds feed responses and downloaded
     // .nupkg files only; NuGet locks it across processes, and each consumer keeps its own
     // NUGET_PACKAGES, so no consumer sees another's restored state.
-    private static readonly string SharedHttpCachePath = Path.Combine(
-        Path.GetTempPath(),
-        "Headless.NET.Sdk.Tests",
-        "nuget-http-cache"
-    );
+    private static readonly string SharedHttpCachePath = Environment.GetEnvironmentVariable(
+        "HEADLESS_NUGET_HTTP_CACHE_PATH"
+    )
+        is { Length: > 0 } configured
+        ? configured
+        : Path.Combine(Path.GetTempPath(), "Headless.NET.Sdk.Tests", "nuget-http-cache");
 
     public static Dictionary<string, string> CreateIsolatedEnvironment(string tempRoot)
     {

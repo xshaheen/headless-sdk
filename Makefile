@@ -175,11 +175,13 @@ doctor: ## Check prerequisites per capability group, each with its fix; JSON=1 p
 
 ##@ Daily loop
 
-# Seconds: the two repository-only classes need no packed packages or consumer builds.
+# Seconds: the repository-only classes need no packed packages or consumer builds. Skip restore
+# when project assets are current so the inner loop and `make check` stay fast.
 .PHONY: test-static
 test-static: ## Run the repository-only test classes (analyzer rule coverage, version pins, test discipline); seconds, no packing
 	@rm -rf "$(RESULTS_DIR)/static"
-	$(DOTNET) test --project "$(TEST_PROJECT)" --configuration "$(CONFIGURATION)" -- $(STATIC_TEST_CLASSES) --minimum-expected-tests 1 --results-directory "$(RESULTS_DIR)/static"
+	@restore_flag=""; s=$$($(stale_restores)); [ -n "$$s" ] || restore_flag="--no-restore"; \
+	  $(DOTNET) test --project "$(TEST_PROJECT)" --configuration "$(CONFIGURATION)" $$restore_flag -p:MinVerSkip=true -p:EnableSourceLink=false -- $(STATIC_TEST_CLASSES) --minimum-expected-tests 1 --results-directory "$(RESULTS_DIR)/static"
 
 # CLASS holds one or more space-separated globs, so test-failed reruns every failed class in one test
 # host run and one results folder.
@@ -244,7 +246,12 @@ verify: ## Build, pack (unique local version), and run the full suite; writes a 
 	fi; \
 	{ find "$(ARTIFACTS_DIR)/proof" -mindepth 1 -maxdepth 1 -type d -name '*-verify' 2>/dev/null || true; } | sort -r | awk -v keep=$$(( $(PROOF_KEEP) - 1 )) 'NR > keep' | while IFS= read -r old; do rm -rf -- "$$old"; done; \
 	mkdir -p "$$run"; [ -z "$$key" ] || printf '%s\n' "$$key" > "$$run/reuse-key"; \
-	$(PROOF) run --dir "$$run" --name restore -- $(DOTNET) restore "$(SOLUTION)" || status=1; \
+	s=$$($(stale_restores)); \
+	if [ -z "$(FORCE)" ] && [ -z "$$s" ]; then \
+		$(PROOF) skip --dir "$$run" --name restore --reason "all solution project assets are up to date"; \
+	else \
+		$(PROOF) run --dir "$$run" --name restore -- $(DOTNET) restore "$(SOLUTION)" || status=1; \
+	fi; \
 	$(PROOF) run --dir "$$run" --name build -- $(DOTNET) build "$(SOLUTION)" --configuration "$(CONFIGURATION)" --no-restore --no-incremental -p:GeneratePackageOnBuild=false -p:MinVerVersionOverride=$(LOCAL_VERSION) -v:minimal -nologo || status=1; \
 	$(PROOF) run --dir "$$run" --name pack -- $(DOTNET) pack "$(SOLUTION)" --configuration "$(CONFIGURATION)" --no-restore --no-build -p:MinVerVersionOverride=$(LOCAL_VERSION) --output "$$run/packages" -v:minimal -nologo || status=1; \
 	if [ $$status -ne 0 ]; then \

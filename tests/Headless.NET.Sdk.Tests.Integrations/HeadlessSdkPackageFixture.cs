@@ -123,7 +123,7 @@ public sealed class HeadlessSdkPackageFixture : IAsyncLifetime
         // non-numeric, so it is always valid SemVer even if the hex happens to be all digits.)
         var uniquePackVersion = $"1.0.0-it-{Guid.NewGuid():N}";
 
-        foreach (var packageId in PackageIds)
+        var packTasks = PackageIds.Select(async packageId =>
         {
             var projectPath = Path.Combine(repositoryRoot, "src", packageId, $"{packageId}.csproj");
             var baseIntermediateOutputPath = EnsureTrailingDirectorySeparator(
@@ -140,7 +140,9 @@ public sealed class HeadlessSdkPackageFixture : IAsyncLifetime
                     $"Failed to pack {packageId} for integration tests.{Environment.NewLine}{result.Output}"
                 );
             }
-        }
+        });
+
+        await Task.WhenAll(packTasks);
 
         LoadPackagePaths(PackageSourceDirectory);
     }
