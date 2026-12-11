@@ -35,6 +35,46 @@
   </PropertyGroup>
 
   <!--
+    Build-orchestrator analyzer scoping: when HeadlessAnalyzeProjectsFile points to a
+    newline-separated list of MSBuildProjectName values (for example, a sharded CI analyzer job or
+    an affected-scope local proof), only listed projects run Roslyn analyzers during that compile.
+    Unlisted transitive dependencies still compile normally (compiler errors, nullability, and
+    source generators all run) without repeating analyzer passes that another shard or gate already
+    covers. An empty or missing path is a no-op so ordinary builds keep the full mandatory baseline.
+  -->
+  <PropertyGroup
+    Condition="'$(HeadlessAnalyzeProjectsFile)' != ''
+      and '$(DesignTimeBuild)' != 'true'
+      and '$(IsBuildTaskProject)' != 'true'"
+  >
+    <_HeadlessAnalyzeProjectsFilePath>$([System.IO.Path]::GetFullPath('$(HeadlessAnalyzeProjectsFile)'))</_HeadlessAnalyzeProjectsFilePath>
+  </PropertyGroup>
+
+  <PropertyGroup
+    Condition="'$(_HeadlessAnalyzeProjectsFilePath)' != ''
+      and Exists('$(_HeadlessAnalyzeProjectsFilePath)')
+      and '$(DesignTimeBuild)' != 'true'
+      and '$(IsBuildTaskProject)' != 'true'"
+  >
+    <_HeadlessAnalyzeProjectsNormalized>;$([System.IO.File]::ReadAllText('$(_HeadlessAnalyzeProjectsFilePath)').Replace('&#13;&#10;', ';').Replace('&#10;', ';').Replace('&#13;', ';'));</_HeadlessAnalyzeProjectsNormalized>
+    <_HeadlessProjectInAnalyzerScope
+      Condition="$(_HeadlessAnalyzeProjectsNormalized.Contains(';$(MSBuildProjectName);'))"
+      >true</_HeadlessProjectInAnalyzerScope>
+    <_HeadlessProjectInAnalyzerScope Condition="'$(_HeadlessProjectInAnalyzerScope)' == ''"
+      >false</_HeadlessProjectInAnalyzerScope>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_HeadlessProjectInAnalyzerScope)' == 'false'">
+    <RunAnalyzers>false</RunAnalyzers>
+    <RunAnalyzersDuringBuild>false</RunAnalyzersDuringBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_HeadlessProjectInAnalyzerScope)' == 'true'">
+    <RunAnalyzers>true</RunAnalyzers>
+    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
+  </PropertyGroup>
+
+  <!--
     A consumer-authored reference with the same package ID replaces an implicit SDK reference.
     Reassert the binding metadata so ordinary PackageReference overrides cannot disable or leak
     the required analyzers.

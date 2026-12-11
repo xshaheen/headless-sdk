@@ -297,11 +297,10 @@ class Foo { }
     }
 
     [Fact]
-    public async Task should_report_analyzer_timings_only_when_ci_build()
+    public async Task should_report_analyzer_timings_only_when_opted_in()
     {
-        // Analyzer profiling costs every compile, so local and agent builds must not pay for it;
-        // a project-body ContinuousIntegrationBuild must still activate it because the default
-        // lives in the .targets that evaluate after the consumer project.
+        // Analyzer profiling costs every compile while most CI builds run quiet and discard the
+        // timing table, so local, agent, and CI builds all leave it unset unless opted in.
         await using var project = await ConsumerProject.CreateAsync(
             fixture.PackageVersion,
             fixture.PackageSourceDirectory,
@@ -312,15 +311,15 @@ class Foo { }
 
         var agent = await project.EvaluateHeadlessPropertiesAsync();
         var ci = await project.EvaluateHeadlessPropertiesAsync("-p:ContinuousIntegrationBuild=true");
-        var ciOptOut = await project.EvaluateHeadlessPropertiesAsync(
-            "-p:ContinuousIntegrationBuild=true -p:ReportAnalyzer=false"
+        var ciOptIn = await project.EvaluateHeadlessPropertiesAsync(
+            "-p:ContinuousIntegrationBuild=true -p:ReportAnalyzer=true"
         );
         var localOptIn = await project.EvaluateHeadlessPropertiesAsync("-p:ReportAnalyzer=true");
 
         Assert.Equal("true", agent["HeadlessIsLlmContext"]);
         Assert.Empty(agent["ReportAnalyzer"]);
-        Assert.Equal("true", ci["ReportAnalyzer"]);
-        Assert.Equal("false", ciOptOut["ReportAnalyzer"]);
+        Assert.Empty(ci["ReportAnalyzer"]);
+        Assert.Equal("true", ciOptIn["ReportAnalyzer"]);
         Assert.Equal("true", localOptIn["ReportAnalyzer"]);
 
         await using var projectBodyCi = await ConsumerProject.CreateAsync(
@@ -334,7 +333,7 @@ class Foo { }
             }
         );
 
-        Assert.Equal("true", (await projectBodyCi.EvaluateHeadlessPropertiesAsync())["ReportAnalyzer"]);
+        Assert.Empty((await projectBodyCi.EvaluateHeadlessPropertiesAsync())["ReportAnalyzer"]);
     }
 
     [Theory]

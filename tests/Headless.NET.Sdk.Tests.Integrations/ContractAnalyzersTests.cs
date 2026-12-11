@@ -457,4 +457,131 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
             Directory.GetFiles(explicitLogProject.RootDirectory, "analyzers.sarif", SearchOption.AllDirectories)
         );
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task should_scope_analyzers_and_sarif_to_listed_projects_across_consumption_modes(bool useProjectSdk)
+    {
+        var sdk = useProjectSdk ? $"Headless.NET.Sdk/{fixture.PackageVersion}" : "Microsoft.NET.Sdk";
+        var dependencyPackageRef = useProjectSdk
+            ? string.Empty
+            : $"""
+                  <ItemGroup>
+                    <PackageReference Include="Headless.NET.Sdk" Version="{fixture.PackageVersion}" PrivateAssets="all" />
+                  </ItemGroup>
+                """;
+        var dependencyCsproj = $"""
+            <Project Sdk="{sdk}">
+              <PropertyGroup>
+                <TargetFramework>net10.0</TargetFramework>
+              </PropertyGroup>
+            {dependencyPackageRef}
+            </Project>
+            """;
+
+        await using var project = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: sdk,
+            targetFramework: "net10.0",
+            includePackageReference: !useProjectSdk,
+            extraProperties: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["DefaultItemExcludes"] = "$(DefaultItemExcludes);DependencyLib/**",
+            },
+            additionalFiles: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["ConsumerUsage.cs"] =
+                    "namespace ConsumerProject; public static class ConsumerUsage { public static System.DateTime Now => DependencyLib.DepClock.Now; }",
+                ["DependencyLib/DependencyLib.csproj"] = dependencyCsproj,
+                ["DependencyLib/DepClock.cs"] =
+                    "namespace DependencyLib; public static class DepClock { public static System.DateTime Now => System.DateTime.Now; }",
+            }
+        );
+
+        await UpdateProjectAsync(project, root =>
+            root.Add(
+                new XElement(
+                    "ItemGroup",
+                    new XElement("ProjectReference", new XAttribute("Include", "DependencyLib/DependencyLib.csproj"))
+                )
+            )
+        );
+
+        // Listing only ConsumerProject skips analyzers and SARIF on DependencyLib (which calls DateTime.Now)
+        // even under ContinuousIntegrationBuild=true, while still analyzing ConsumerProject and writing its SARIF.
+        var scopeConsumerOnly = Path.Combine(project.RootDirectory, "scope-consumer.txt");
+        await File.WriteAllTextAsync(scopeConsumerOnly, "ConsumerProject\n", TestContext.Current.CancellationToken);
+
+        var scopedConsumerBuild = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} --no-incremental -p:ContinuousIntegrationBuild=true -p:HeadlessAnalyzeProjectsFile={Quote(scopeConsumerOnly)} -p:HeadlessWriteAnalyzerErrorLog=true -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+        Assert.True(scopedConsumerBuild.ExitCode == 0, scopedConsumerBuild.Output);
+        Assert.DoesNotContain("RS0030", scopedConsumerBuild.Output, StringComparison.Ordinal);
+
+        var consumerSarifs = Directory.GetFiles(project.RootDirectory, "analyzers.sarif", SearchOption.AllDirectories);
+        var consumerSarif = Assert.Single(consumerSarifs);
+        Assert.DoesNotContain("DependencyLib", consumerSarif, StringComparison.Ordinal);
+
+        // Listing only DependencyLib analyzes it under CI warnings-as-errors, failing on RS0030 and writing its SARIF.
+        var scopeDepOnly = Path.Combine(project.RootDirectory, "scope-dep.txt");
+        await File.WriteAllTextAsync(scopeDepOnly, "DependencyLib\n", TestContext.Current.CancellationToken);
+        File.Delete(consumerSarif);
+
+        var scopedDepBuild = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} --no-incremental -p:ContinuousIntegrationBuild=true -p:HeadlessAnalyzeProjectsFile={Quote(scopeDepOnly)} -p:HeadlessWriteAnalyzerErrorLog=true -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+        Assert.NotEqual(0, scopedDepBuild.ExitCode);
+        Assert.Contains("RS0030", scopedDepBuild.Output, StringComparison.Ordinal);
+
+        var depSarifs = Directory.GetFiles(project.RootDirectory, "analyzers.sarif", SearchOption.AllDirectories);
+        var depSarif = Assert.Single(depSarifs);
+        Assert.Contains("DependencyLib", depSarif, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task should_scope_multi_targeted_projects_and_ignore_missing_analyzer_scope_file()
+    {
+        const string Source =
+            "namespace ConsumerProject; public static class MultiScopeConsumer { public static System.DateTime Now => System.DateTime.Now; }";
+
+        await using var multiTarget = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: $"Headless.NET.Sdk/{fixture.PackageVersion}",
+            targetFramework: null,
+            includePackageReference: false,
+            extraProperties: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["TargetFrameworks"] = "net9.0;net10.0",
+            },
+            additionalFiles: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["MultiScopeConsumer.cs"] = Source,
+            }
+        );
+
+        var otherOnlyScope = Path.Combine(multiTarget.RootDirectory, "scope-other.txt");
+        await File.WriteAllTextAsync(otherOnlyScope, "SomeOtherProject\n", TestContext.Current.CancellationToken);
+
+        var skippedBuild = await multiTarget.RunDotNetAsync(
+            $"build {Quote(multiTarget.ProjectFilePath)} --no-incremental -p:ContinuousIntegrationBuild=true -p:HeadlessAnalyzeProjectsFile={Quote(otherOnlyScope)} -p:HeadlessWriteAnalyzerErrorLog=true -p:RestoreConfigFile={Quote(multiTarget.NuGetConfigPath)}"
+        );
+        Assert.True(skippedBuild.ExitCode == 0, skippedBuild.Output);
+        Assert.DoesNotContain("RS0030", skippedBuild.Output, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(multiTarget.RootDirectory, "analyzers.sarif", SearchOption.AllDirectories));
+
+        // A missing scope file is a no-op so mandatory analyzers still run across both target frameworks.
+        var missingScope = Path.Combine(multiTarget.RootDirectory, "does-not-exist.txt");
+        var fallbackBuild = await multiTarget.RunDotNetAsync(
+            $"build {Quote(multiTarget.ProjectFilePath)} --no-incremental -p:HeadlessAnalyzeProjectsFile={Quote(missingScope)} -p:HeadlessWriteAnalyzerErrorLog=true -p:RestoreConfigFile={Quote(multiTarget.NuGetConfigPath)}"
+        );
+        Assert.True(fallbackBuild.ExitCode == 0, fallbackBuild.Output);
+        Assert.Contains("RS0030", fallbackBuild.Output, StringComparison.Ordinal);
+        Assert.Equal(
+            2,
+            Directory.GetFiles(multiTarget.RootDirectory, "analyzers.sarif", SearchOption.AllDirectories).Length
+        );
+    }
 }
