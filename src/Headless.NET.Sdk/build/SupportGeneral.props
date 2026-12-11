@@ -35,7 +35,15 @@
     <Nullable Condition="'$(Nullable)' == ''">enable</Nullable>
     <ImplicitUsings Condition="'$(ImplicitUsings)' == ''">enable</ImplicitUsings>
 
-    <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)' == ''">true</GenerateDocumentationFile>
+    <GenerateDocumentationFile
+      Condition="'$(GenerateDocumentationFile)' == '' and '$(IsTestProject)' != 'true' and '$(IsTestHarnessProject)' != 'true'"
+      >true</GenerateDocumentationFile>
+    <_HeadlessDefaultedGenerateDocumentationFile
+      Condition="'$(GenerateDocumentationFile)' == 'true' and '$(IsTestProject)' != 'true' and '$(IsTestHarnessProject)' != 'true'"
+      >true</_HeadlessDefaultedGenerateDocumentationFile>
+    <GenerateDocumentationFile
+      Condition="'$(GenerateDocumentationFile)' == '' and ('$(IsTestProject)' == 'true' or '$(IsTestHarnessProject)' == 'true')"
+      >false</GenerateDocumentationFile>
 
     <!--
       Advisory defaults: guarded so a consumer Directory.Build.props value wins in BOTH

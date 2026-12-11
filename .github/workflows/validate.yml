@@ -114,6 +114,14 @@ jobs:
           path: ${{ env.PACKAGES_DIR }}
           if-no-files-found: error
 
+      - name: Upload compiled test harness
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-harness-linux-arm64
+          path: tests/Headless.NET.Sdk.Tests.Integrations/bin/${{ env.CONFIGURATION }}/net10.0
+          if-no-files-found: error
+          retention-days: 1
+
   tests:
     name: Tests (${{ matrix.shard }}${{ matrix.consumer-sdk && format(', SDK {0}', matrix.consumer-sdk) || '' }})
     needs: pack
@@ -208,22 +216,21 @@ jobs:
           name: packages
           path: ${{ env.PACKAGES_DIR }}
 
-      - name: Restore test harness
-        run: dotnet restore tests/Headless.NET.Sdk.Tests.Integrations/Headless.NET.Sdk.Tests.Integrations.csproj
-
-      - name: Build test harness
-        run: dotnet build tests/Headless.NET.Sdk.Tests.Integrations/Headless.NET.Sdk.Tests.Integrations.csproj --configuration "${{ env.CONFIGURATION }}" --no-restore --no-incremental -p:MinVerSkip=true -p:EnableSourceLink=false -v:minimal -nologo
+      - name: Download compiled test harness
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: test-harness-linux-arm64
+          path: tests/Headless.NET.Sdk.Tests.Integrations/bin/${{ env.CONFIGURATION }}/net10.0
 
       - name: Test
-        # Microsoft Testing Platform runner (global.json "test.runner"). The integration project
-        # references Microsoft.Testing.Extensions.TrxReport, so everything after "--" is forwarded
-        # to the platform: --report-trx emits the trx and --results-directory pins it to a known path.
+        # Microsoft Testing Platform executable compiled once in Build and pack: running the test
+        # assembly directly skips redundant per-shard restore and MSBuild overhead on all 12 legs.
         env:
           HEADLESS_PACKAGES_DIR: ${{ github.workspace }}/artifacts/packages-results
           # Pins every consumer project's global.json to this SDK; empty keeps the pinned SDK.
           HEADLESS_CONSUMER_SDK_VERSION: ${{ matrix.consumer-sdk }}
           HEADLESS_NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/headless-sdk-nuget-http-cache
-        run: dotnet test tests/Headless.NET.Sdk.Tests.Integrations/Headless.NET.Sdk.Tests.Integrations.csproj --configuration "${{ env.CONFIGURATION }}" --no-restore --no-build -- ${{ matrix.filter }} --minimum-expected-tests 1 --report-trx --results-directory ./artifacts/test-results
+        run: dotnet test --test-modules tests/Headless.NET.Sdk.Tests.Integrations/bin/${{ env.CONFIGURATION }}/net10.0/Headless.NET.Sdk.Tests.Integrations.dll -- ${{ matrix.filter }} --minimum-expected-tests 1 --report-trx --results-directory ./artifacts/test-results
 
       - name: Save consumer NuGet HTTP cache
         if: steps.consumer-http-cache.outputs.cache-hit != 'true' && matrix.shard == 'rest' && matrix.consumer-sdk == ''

@@ -943,4 +943,62 @@ public static class JsonConsumer
         Assert.Equal("false", properties["ContainerImageTagsIncludeLatest"]);
         Assert.Equal("consumer-tag", properties["ContainerImageTags"]);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task should_skip_xml_documentation_by_default_for_test_and_harness_projects_across_consumption_modes(
+        bool useProjectSdk
+    )
+    {
+        await using var library = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: useProjectSdk ? $"Headless.NET.Sdk/{fixture.PackageVersion}" : "Microsoft.NET.Sdk",
+            includePackageReference: !useProjectSdk
+        );
+        var libraryProps = await library.EvaluateHeadlessPropertiesAsync();
+        Assert.Equal("true", libraryProps["GenerateDocumentationFile"]);
+        Assert.NotEmpty(libraryProps["DocumentationFile"]);
+
+        await using var testProject = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: useProjectSdk ? $"Headless.NET.Sdk.Test/{fixture.PackageVersion}" : "Microsoft.NET.Sdk",
+            includePackageReference: !useProjectSdk,
+            packageReferenceId: "Headless.NET.Sdk.Test"
+        );
+        var testProps = await testProject.EvaluateHeadlessPropertiesAsync();
+        Assert.Equal("false", testProps["GenerateDocumentationFile"]);
+        Assert.Empty(testProps["DocumentationFile"]);
+
+        await using var harnessProject = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: useProjectSdk ? $"Headless.NET.Sdk/{fixture.PackageVersion}" : "Microsoft.NET.Sdk",
+            includePackageReference: !useProjectSdk,
+            extraProperties: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["IsTestHarnessProject"] = "true",
+            }
+        );
+        var harnessProps = await harnessProject.EvaluateHeadlessPropertiesAsync();
+        Assert.Equal("false", harnessProps["GenerateDocumentationFile"]);
+        Assert.Empty(harnessProps["DocumentationFile"]);
+
+        await using var explicitOptIn = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: useProjectSdk ? $"Headless.NET.Sdk.Test/{fixture.PackageVersion}" : "Microsoft.NET.Sdk",
+            includePackageReference: !useProjectSdk,
+            packageReferenceId: "Headless.NET.Sdk.Test",
+            extraProperties: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["GenerateDocumentationFile"] = "true",
+            }
+        );
+        var optInProps = await explicitOptIn.EvaluateHeadlessPropertiesAsync();
+        Assert.Equal("true", optInProps["GenerateDocumentationFile"]);
+        Assert.NotEmpty(optInProps["DocumentationFile"]);
+    }
 }
