@@ -1,0 +1,29 @@
+<Project>
+  <!--
+    When HeadlessWriteAnalyzerErrorLog=true, every non-design-time compile writes Roslyn's SARIF v2.1
+    diagnostic log (info level and above) to $(IntermediateOutputPath)analyzers.sarif, and keeps
+    analyzers enabled during that compile so the log cannot silently omit findings under a local
+    RunAnalyzersDuringBuild=false opt-out. An explicit consumer ErrorLog wins.
+  -->
+  <PropertyGroup
+    Condition="'$(HeadlessWriteAnalyzerErrorLog)' == 'true'
+      and '$(DesignTimeBuild)' != 'true'
+      and '$(IsBuildTaskProject)' != 'true'"
+  >
+    <RunAnalyzers>true</RunAnalyzers>
+    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
+  </PropertyGroup>
+
+  <Target
+    Name="HeadlessWriteAnalyzerErrorLog"
+    BeforeTargets="CoreCompile"
+    Condition="'$(HeadlessWriteAnalyzerErrorLog)' == 'true'
+      and '$(ErrorLog)' == ''
+      and '$(DesignTimeBuild)' != 'true'
+      and '$(IsBuildTaskProject)' != 'true'"
+  >
+    <PropertyGroup>
+      <ErrorLog>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'analyzers.sarif')),version=2.1</ErrorLog>
+    </PropertyGroup>
+  </Target>
+</Project>

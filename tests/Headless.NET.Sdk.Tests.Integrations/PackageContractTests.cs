@@ -25,6 +25,7 @@ public sealed class PackageContractTests(HeadlessSdkPackageFixture fixture) : IC
         "build/RuntimeHostConfigurationOption.targets",
         "build/SupportAdditionalFiles.targets",
         "build/SupportAnalyzerEditorConfigs.props",
+        "build/SupportAnalyzerErrorLog.targets",
         "build/SupportAnalyzerHygiene.targets",
         "build/SupportAssemblyAttributes.targets",
         "build/SupportBannedSymbols.targets",
