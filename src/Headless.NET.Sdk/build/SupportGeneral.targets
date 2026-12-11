@@ -117,9 +117,22 @@
 
   <PropertyGroup Label="Documentation Warnings">
     <!--
-      Generate XML documentation files by default, but do not require every public API to be
-      documented unless the consuming project opts in with DisableDocumentationWarnings=false.
+      Generate XML documentation files by default for non-test projects only. Test and test-harness
+      projects are never packed, so skipping XML doc emission avoids unnecessary compiler work and
+      disk I/O across large test suites. A project that explicitly opts in (or sets
+      DisableDocumentationWarnings=false) keeps XML documentation enabled.
     -->
+    <GenerateDocumentationFile
+      Condition=" '$(_HeadlessDefaultedGenerateDocumentationFile)' == 'true'
+        and '$(DisableDocumentationWarnings)' != 'false'
+        and ('$(IsTestProject)' == 'true' or '$(IsTestHarnessProject)' == 'true') "
+      >false</GenerateDocumentationFile>
+    <DocumentationFile
+      Condition=" '$(_HeadlessDefaultedGenerateDocumentationFile)' == 'true'
+        and '$(DisableDocumentationWarnings)' != 'false'
+        and '$(GenerateDocumentationFile)' == 'false'
+        and ('$(IsTestProject)' == 'true' or '$(IsTestHarnessProject)' == 'true') "
+    ></DocumentationFile>
     <NoWarn Condition="'$(DisableDocumentationWarnings)' != 'false'">$(NoWarn);CS1573;CS1591</NoWarn>
   </PropertyGroup>
 

@@ -282,7 +282,8 @@ the listed default; explicit values win unless the behavior is identified as man
 
 | Property | Default | Contract |
 | --- | --- | --- |
-| `DisableDocumentationWarnings` | `true` | Set `false` to report CS1573 and CS1591 while keeping XML documentation generation enabled. |
+| `DisableDocumentationWarnings` | `true` | Set `false` to report CS1573 and CS1591 while keeping XML documentation generation enabled (including for test projects). |
+| `GenerateDocumentationFile` | `true` (`false` for test and test-harness projects) | Emits XML documentation files for libraries and apps, and skips them by default for non-packable test/test-harness projects. An explicit value wins. |
 | `HeadlessEnforceConfigureAwait` | `false` | Set `true` to enable CA2007 through the shipped analyzer profile. |
 | `DisableSponsorLink` | enabled unless `false` | Set `false` to retain SponsorLink and Moq analyzers that Headless removes by default. |
 | `DisableSupportBannedSymbols` | `false` | Set `true` to omit all shipped banned-symbol lists. The banned-API analyzer package remains available. |
