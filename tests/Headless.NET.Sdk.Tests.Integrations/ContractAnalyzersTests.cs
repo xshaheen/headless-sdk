@@ -350,4 +350,111 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
         Assert.Contains("CS0103", disabledResult.Output, StringComparison.Ordinal);
         Assert.Contains("JsonSerializer", disabledResult.Output, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task should_write_sarif_analyzer_error_log_only_when_opted_in_across_consumption_modes(
+        bool useProjectSdk
+    )
+    {
+        const string Source =
+            "namespace ConsumerProject; public static class SarifConsumer { public static System.DateTime Now => System.DateTime.Now; }";
+
+        await using var defaultProject = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: useProjectSdk ? $"Headless.NET.Sdk/{fixture.PackageVersion}" : "Microsoft.NET.Sdk",
+            targetFramework: "net10.0",
+            includePackageReference: !useProjectSdk,
+            additionalFiles: new Dictionary<string, string>(StringComparer.Ordinal) { ["SarifConsumer.cs"] = Source }
+        );
+
+        var defaultBuild = await defaultProject.RunDotNetAsync(
+            $"build {Quote(defaultProject.ProjectFilePath)} -p:RestoreConfigFile={Quote(defaultProject.NuGetConfigPath)}"
+        );
+        Assert.True(defaultBuild.ExitCode == 0, defaultBuild.Output);
+        Assert.Empty(Directory.GetFiles(defaultProject.RootDirectory, "analyzers.sarif", SearchOption.AllDirectories));
+
+        var optedInBuild = await defaultProject.RunDotNetAsync(
+            $"build {Quote(defaultProject.ProjectFilePath)} --no-incremental -p:HeadlessWriteAnalyzerErrorLog=true -p:RestoreConfigFile={Quote(defaultProject.NuGetConfigPath)}"
+        );
+        Assert.True(optedInBuild.ExitCode == 0, optedInBuild.Output);
+
+        var sarifFiles = Directory.GetFiles(
+            defaultProject.RootDirectory,
+            "analyzers.sarif",
+            SearchOption.AllDirectories
+        );
+        var sarifPath = Assert.Single(sarifFiles);
+        using var document = JsonDocument.Parse(
+            await File.ReadAllTextAsync(sarifPath, TestContext.Current.CancellationToken)
+        );
+        Assert.Equal("2.1.0", document.RootElement.GetProperty("version").GetString());
+        var rules = document
+            .RootElement.GetProperty("runs")[0]
+            .GetProperty("results")
+            .EnumerateArray()
+            .Select(result => result.GetProperty("ruleId").GetString())
+            .ToArray();
+        Assert.Contains("RS0030", rules, StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task should_preserve_explicit_error_log_and_emit_per_tfm_sarif_when_multi_targeting()
+    {
+        const string Source =
+            "namespace ConsumerProject; public static class MultiTargetSarifConsumer { public static System.DateTime Now => System.DateTime.Now; }";
+
+        await using var multiTarget = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: $"Headless.NET.Sdk/{fixture.PackageVersion}",
+            targetFramework: null,
+            includePackageReference: false,
+            extraProperties: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["TargetFrameworks"] = "net9.0;net10.0",
+                ["HeadlessWriteAnalyzerErrorLog"] = "true",
+            },
+            additionalFiles: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["MultiTargetSarifConsumer.cs"] = Source,
+            }
+        );
+
+        var multiBuild = await multiTarget.RunDotNetAsync(
+            $"build {Quote(multiTarget.ProjectFilePath)} --no-incremental -p:RestoreConfigFile={Quote(multiTarget.NuGetConfigPath)}"
+        );
+        Assert.True(multiBuild.ExitCode == 0, multiBuild.Output);
+        var multiSarifs = Directory.GetFiles(multiTarget.RootDirectory, "analyzers.sarif", SearchOption.AllDirectories);
+        Assert.Equal(2, multiSarifs.Length);
+
+        var customLog = Path.Combine(multiTarget.RootDirectory, "custom.sarif");
+        await using var explicitLogProject = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: $"Headless.NET.Sdk/{fixture.PackageVersion}",
+            targetFramework: "net10.0",
+            includePackageReference: false,
+            extraProperties: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["HeadlessWriteAnalyzerErrorLog"] = "true",
+                ["ErrorLog"] = $"{customLog},version=2.1",
+            },
+            additionalFiles: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["ExplicitSarifConsumer.cs"] = Source,
+            }
+        );
+
+        var explicitBuild = await explicitLogProject.RunDotNetAsync(
+            $"build {Quote(explicitLogProject.ProjectFilePath)} --no-incremental -p:RestoreConfigFile={Quote(explicitLogProject.NuGetConfigPath)}"
+        );
+        Assert.True(explicitBuild.ExitCode == 0, explicitBuild.Output);
+        Assert.True(File.Exists(customLog));
+        Assert.Empty(
+            Directory.GetFiles(explicitLogProject.RootDirectory, "analyzers.sarif", SearchOption.AllDirectories)
+        );
+    }
 }

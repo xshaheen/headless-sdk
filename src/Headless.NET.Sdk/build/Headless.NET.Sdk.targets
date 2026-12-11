@@ -35,6 +35,7 @@ Copyright (c) Mahmoud Shaheen. All rights reserved.
   <Import Project="$(MSBuildThisFileDirectory)SupportGeneral.targets" />
   <Import Project="$(MSBuildThisFileDirectory)RuntimeHostConfigurationOption.targets" />
   <Import Project="$(MSBuildThisFileDirectory)SupportMandatoryAnalyzers.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)SupportAnalyzerErrorLog.targets" />
   <Import Project="$(MSBuildThisFileDirectory)GlobalUsing.targets" />
   <Import
     Project="$(MSBuildThisFileDirectory)SupportCopyright.targets"
