@@ -1,62 +1,9 @@
-<!-- Title: type(scope): the outcome, not the mechanism. Add ! after the scope for a breaking change. -->
+<!--
+Write this for the reviewer, in the shape this change needs. There is no form to fill.
 
-<!-- Summary, at most 35 words: what is different now, and what was wrong before. -->
+Open with one or two sentences: what is different now, and what was wrong before.
+Then add only what the diff cannot show: the problem as whoever hit it saw it; what now behaves differently, and why it works; a contract change as its consumer sees it, and who it breaks; what a revert cannot undo; the questions you want answered, each linked to its line; and what shows it works on the head commit, by behavior, including what was not verified.
+Name headings for their content. Put screenshots, or a short clip for motion or timing, beside the claim they prove: before and after, the same steps, the commit each side ran.
 
-Fixes #
-
-## 🎯 Why
-
-<!-- What was wrong or missing, in the words of whoever hit it: what they did, and the wrong result. -->
-
-## 🔧 What changed
-
-<!-- One row per behavior a user or caller can observe. Not a file list. -->
-
-| Situation | Before | After |
-| --------- | ------ | ----- |
-|           |        |       |
-
-## 🧭 Decisions
-
-<!-- Delete if none. One line each: the choice, then the alternative you rejected and why. -->
-
--
-
-## 🚧 Left out
-
-<!-- Delete if none. Problems you saw and chose not to fix here, each with its issue: "#123: why it waits". -->
-
--
-
-## 📸 Screenshots
-
-<!-- Delete unless a user sees a change. One row per changed screen and state; keep every pair you have. -->
-
-| Screen | Before | After | Look at |
-| ------ | ------ | ----- | ------- |
-|        |        |       |         |
-
-## 🔌 Contract changes
-
-<!-- Delete if none. One row per surface a caller or an existing install depends on. Mark a breaking row 💥. -->
-
-| Surface | Change | Who breaks, and the migration |
-| ------- | ------ | ----------------------------- |
-|         |        |                               |
-
-## 🚀 Rollout
-
-<!-- Delete if a consumer build sees no change. Otherwise, what changes after the pin bump, and how to back out. -->
-
-## 👀 Review focus
-
-<!-- Questions you want answered, most consequential first, each linked to its line. Then where you are least sure. -->
-
--
-
-## 🧪 Test
-
-<!-- What shows this works on the head commit, by behavior: ✅ passes, ❌ fails on the base, ⚠️ not verified. -->
-
-- ✅
-- ⚠️ Not verified:
+Mark a breaking change with ! in the title. Close an issue with "Fixes #123".
+-->
