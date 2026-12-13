@@ -60,7 +60,7 @@ jobs:
             [[ -z "$file" ]] && continue
             case "$file" in
               AGENTS.md | CLAUDE.md | Makefile | .gitignore | .githooks/* | .vscode/* \
-                | .github/PULL_REQUEST_TEMPLATE.md | .github/dependabot.yml)
+                | .github/dependabot.yml)
                 echo "not a code input: $file"
                 ;;
               *)
