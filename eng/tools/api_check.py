@@ -31,6 +31,7 @@ Usage: python3 eng/tools/api_check.py [--base origin/main] [--gate [--intended]]
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -161,13 +162,13 @@ def build_surface(paths: list[str], read: Callable[[str], bytes]) -> Surface:
 
 
 def surface_at(ref: str) -> Surface:
-    listing = str(git("ls-tree", "-r", "--name-only", ref, "--", "src/"))
-    return build_surface(listing.splitlines(), lambda path: bytes(git("show", f"{ref}:{path}", binary=True)))
+    listing = str(git("ls-tree", "-r", "-z", "--name-only", ref, "--", "src/"))
+    return build_surface(listing.split("\0"), lambda path: bytes(git("show", f"{ref}:{path}", binary=True)))
 
 
 def surface_of_working_tree(root: Path) -> Surface:
-    listing = str(git("ls-files", "--cached", "--others", "--exclude-standard", "--", "src/"))
-    paths = [path for path in listing.splitlines() if (root / path).is_file()]
+    listing = str(git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "src/"))
+    paths = [path for path in listing.split("\0") if path and (root / path).is_file()]
     return build_surface(paths, lambda path: (root / path).read_bytes())
 
 
@@ -235,6 +236,8 @@ def main() -> int:
 
     try:
         root = Path(str(git("rev-parse", "--show-toplevel")).strip())
+        # git reads pathspecs relative to the working directory, so run every command from the root.
+        os.chdir(root)
         merge_base = resolve_merge_base(args.base)
         tag = last_release_tag()
         head_sha = str(git("rev-parse", "HEAD")).strip()

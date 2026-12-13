@@ -183,6 +183,33 @@ class ApiCheckTests(unittest.TestCase):
         self.repo.commit("drop package")
         self.assert_failed(self.repo.check(), 1, "Headless.NET.Sdk.Worker: package removed")
 
+    def test_should_read_every_packed_folder_and_nested_group(self) -> None:
+        self.repo.write(
+            "src/Headless.NET.Sdk/buildMultiTargeting/Headless.NET.Sdk.targets",
+            "<Project><Choose><When Condition=\"'$(TargetFramework)' != ''\"><PropertyGroup><HeadlessInner>1</HeadlessInner></PropertyGroup></When></Choose>"
+            "<ItemDefinitionGroup><HeadlessDefinition /></ItemDefinitionGroup></Project>\n",
+        )
+        self.repo.commit("multi-targeting")
+        self.assert_failed(
+            self.repo.check(),
+            1,
+            "property HeadlessInner added (buildMultiTargeting/Headless.NET.Sdk.targets)",
+            "item HeadlessDefinition added",
+            "property TargetFramework added",
+        )
+
+    def test_should_compare_the_whole_repository_when_run_from_a_subdirectory(self) -> None:
+        self.repo.edit("src/Headless.NET.Sdk/build/SupportGeneral.props", "<_HeadlessPrivate>", "<HeadlessNewKnob>x</HeadlessNewKnob><_HeadlessPrivate>")
+        self.repo.commit("add")
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--base", "main"],
+            cwd=self.repo.root / "src" / "Headless.NET.Sdk",
+            env=GIT_ENV,
+            capture_output=True,
+            text=True,
+        )
+        self.assert_failed(result, 1, "property HeadlessNewKnob added")
+
     def test_should_ignore_folders_outside_the_packed_build_and_sdk_folders(self) -> None:
         self.repo.write("src/_shared/Satellite.props", "<Project />\n")
         self.repo.write("src/Headless.NET.Sdk/configurations/x.props", "<Project><PropertyGroup><Y>1</Y></PropertyGroup></Project>\n")
