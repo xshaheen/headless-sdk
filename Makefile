@@ -228,7 +228,7 @@ check: ## CI gate: runs every gate in CHECK_GATES (format-check test-static veri
 
 # The full CI sequence: build, pack all six packages under a unique local version, run the
 # integration suite against them, then reduce the logs and TRX into artifacts/proof/<run>/summary.md
-# (condense it into one PR Verification row; never paste it) and summary.json. Every stage runs, so
+# (read it and state its result in the PR by behavior; never paste it) and summary.json. Every stage runs, so
 # one failure does not hide the rest, except that tests are skipped when the build or pack failed rather than run against stale output.
 # Bundles sort by their timestamp name; the newest PROOF_KEEP - 1 stay, so the new one makes PROOF_KEEP.
 # A rerun whose reuse key matches a kept passing bundle reuses that bundle instead of spending the
@@ -261,7 +261,7 @@ verify: ## Build, pack (unique local version), and run the full suite; writes a 
 		HEADLESS_PACKAGES_DIR="$(CURDIR)/$$run/packages" $(PROOF) run --dir "$$run" --name tests -- $(DOTNET) test "$(SOLUTION)" --configuration "$(CONFIGURATION)" --no-restore --no-build -- $(TEST_REPORT_ARGS) --results-directory "$(CURDIR)/$$run/tests" || status=1; \
 	fi; \
 	$(PROOF) summarize --dir "$$run" > /dev/null || status=1; \
-	cat "$$run/summary.md"; printf 'Proof bundle: %s (condense summary.md into the PR Verification row; summary.json for tools)\n' "$$run"; exit $$status
+	cat "$$run/summary.md"; printf 'Proof bundle: %s (read summary.md and state its result in the PR by behavior, never paste it; summary.json for tools)\n' "$$run"; exit $$status
 
 # A fix is proven when its tests fail on the base and pass on the fix. The base checkout gets this
 # checkout's changed and new test files copied in, because the new test is the probe and the fix is
