@@ -57,7 +57,7 @@ class CheckError(Exception):
 @dataclass(frozen=True, order=True)
 class Name:
     package: str
-    kind: str  # property, item, or target
+    kind: str  # property, property read, item, item read, or target
     name: str
 
 
@@ -124,7 +124,9 @@ def public_names(path: str, content: bytes) -> list[tuple[str, str]]:
 
     Reads count because many consumer opt-outs (DisableSupportBannedSymbols, for one) have no
     default: the SDK only tests them in a condition, so dropping that read breaks the consumer's
-    setting as surely as deleting a declared property would. Comments are not read.
+    setting as surely as deleting a declared property would. A read is its own kind, apart from a
+    set, so deleting a declaration fails even while other files still read the name. Comments are
+    not read.
     """
     try:
         root = ET.fromstring(content)
@@ -140,8 +142,8 @@ def public_names(path: str, content: bytes) -> list[tuple[str, str]]:
         elif tag == "Target" and element.get("Name"):
             found.append(("target", element.get("Name", "")))
         for text in (element.text or "", *element.attrib.values()):
-            found += [("property", name) for name in PROPERTY_READ.findall(text)]
-            found += [("item", name) for name in ITEM_READ.findall(text)]
+            found += [("property read", name) for name in PROPERTY_READ.findall(text)]
+            found += [("item read", name) for name in ITEM_READ.findall(text)]
     return [(kind, name) for kind, name in found if not name.startswith("_")]
 
 

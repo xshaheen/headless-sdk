@@ -30,7 +30,7 @@ TARGETS = """<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003
   <!-- $(CommentedKnob) -->
   <Target Name="HeadlessScaffoldConfigFiles" BeforeTargets="Build" Condition="'$(DisableSupportScaffold)' != 'true'">
     <PropertyGroup>
-      <HeadlessScaffolded>true</HeadlessScaffolded>
+      <HeadlessScaffolded>$(HeadlessEnforceConfigureAwait)</HeadlessScaffolded>
     </PropertyGroup>
   </Target>
   <Target Name="_HeadlessInternal" />
@@ -138,7 +138,7 @@ class ApiCheckTests(unittest.TestCase):
     def test_should_fail_naming_the_knob_when_its_only_read_is_removed(self) -> None:
         self.repo.edit("src/Headless.NET.Sdk/build/SupportGeneral.targets", " Condition=\"'$(DisableSupportScaffold)' != 'true'\"", "")
         self.repo.commit("drop opt-out")
-        self.assert_failed(self.repo.check(), 1, "property DisableSupportScaffold removed")
+        self.assert_failed(self.repo.check(), 1, "property read DisableSupportScaffold removed")
 
     def test_should_ignore_names_inside_comments(self) -> None:
         self.repo.edit("src/Headless.NET.Sdk/build/SupportGeneral.targets", "<!-- $(CommentedKnob) -->", "")
@@ -162,7 +162,7 @@ class ApiCheckTests(unittest.TestCase):
 
     def test_should_pass_when_a_name_moves_between_files_of_one_package(self) -> None:
         self.repo.edit("src/Headless.NET.Sdk/build/SupportGeneral.props", "<LangVersion Condition=\"'$(LangVersion)' == ''\">latest</LangVersion>", "")
-        self.repo.write("src/Headless.NET.Sdk/sdk/Sdk.props", "<Project><PropertyGroup><LangVersion>latest</LangVersion></PropertyGroup></Project>\n")
+        self.repo.write("src/Headless.NET.Sdk/sdk/Sdk.props", "<Project><PropertyGroup><LangVersion Condition=\"'$(LangVersion)' == ''\">latest</LangVersion></PropertyGroup></Project>\n")
         self.repo.commit("move")
         result = self.repo.check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -195,7 +195,7 @@ class ApiCheckTests(unittest.TestCase):
             1,
             "property HeadlessInner added (buildMultiTargeting/Headless.NET.Sdk.targets)",
             "item HeadlessDefinition added",
-            "property TargetFramework added",
+            "property read TargetFramework added",
         )
 
     def test_should_compare_the_whole_repository_when_run_from_a_subdirectory(self) -> None:
