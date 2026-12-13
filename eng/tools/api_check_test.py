@@ -145,6 +145,17 @@ class ApiCheckTests(unittest.TestCase):
         self.repo.commit("drop comment")
         self.assertEqual(self.repo.check().returncode, 0)
 
+    def test_should_pass_when_an_existing_name_gains_a_read_or_a_default(self) -> None:
+        self.repo.edit(
+            "src/Headless.NET.Sdk/build/SupportGeneral.props",
+            "<_HeadlessPrivate>",
+            "<DisableSupportScaffold Condition=\"'$(DisableSupportScaffold)' == ''\">false</DisableSupportScaffold>"
+            "<HeadlessScaffolded Condition=\"'$(HeadlessScaffolded)' == ''\">false</HeadlessScaffolded><_HeadlessPrivate>",
+        )
+        self.repo.commit("default for a read-only knob, guard on an existing set")
+        result = self.repo.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_should_pass_when_only_private_names_change(self) -> None:
         self.repo.edit("src/Headless.NET.Sdk/build/SupportGeneral.props", "_HeadlessPrivate", "_HeadlessRenamed")
         self.repo.edit("src/Headless.NET.Sdk/build/SupportGeneral.targets", "_HeadlessInternal", "_HeadlessOther")

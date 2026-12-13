@@ -174,10 +174,19 @@ def surface_of_working_tree(root: Path) -> Surface:
     return build_surface(paths, lambda path: (root / path).read_bytes())
 
 
+def known(name: Name) -> tuple[str, str, str]:
+    """A name's identity whether a file sets or reads it."""
+    return (name.package, name.kind.removesuffix(" read"), name.name)
+
+
 def compare(title: str, baseline: Surface, head: Surface) -> Comparison:
+    # Removals stay per kind, so deleting a declaration fails while other files still read the name.
+    # An addition counts only for a name the baseline neither set nor read: guarding an existing
+    # default with Condition="'$(X)' == ''", or giving a read-only knob a default, adds no name.
+    baseline_known = {known(name) for name in baseline.names}
     return Comparison(
         title=title,
-        added={name: files for name, files in head.names.items() if name not in baseline.names},
+        added={name: files for name, files in head.names.items() if known(name) not in baseline_known},
         removed={name: files for name, files in baseline.names.items() if name not in head.names},
         new_packages=head.packages - baseline.packages,
         removed_packages=baseline.packages - head.packages,
