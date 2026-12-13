@@ -250,34 +250,10 @@ class ApiCheckTests(unittest.TestCase):
         )
         self.assertRegex(result.stdout, r"Branch against merge base \w+ with main: pass")
 
-    def test_should_pass_the_gate_but_still_warn_when_only_the_release_precondition_fails(self) -> None:
-        self.repo.git("switch", "-q", "main")
-        self.repo.edit("src/Headless.NET.Sdk/build/SupportGeneral.props", "<HeadlessBannedSymbols", "<HeadlessRenamedSymbols")
-        self.repo.commit("unreleased rename on main")
-        self.repo.git("switch", "-q", "-c", "fix")
-        result = self.repo.check("--gate")
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("release precondition only", result.stdout)
-
-    def test_should_fail_the_gate_when_the_branch_changes_the_surface(self) -> None:
-        self.repo.edit("src/Headless.NET.Sdk/build/SupportGeneral.props", "<_HeadlessPrivate>", "<HeadlessNewKnob>x</HeadlessNewKnob><_HeadlessPrivate>")
-        self.repo.commit("add")
-        self.assert_failed(self.repo.check("--gate"), 1, "property HeadlessNewKnob added")
-
-    def test_should_pass_the_gate_and_still_report_when_the_change_is_declared_intended(self) -> None:
-        self.repo.edit("src/Headless.NET.Sdk/build/SupportGeneral.props", "<_HeadlessPrivate>", "<HeadlessNewKnob>x</HeadlessNewKnob><_HeadlessPrivate>")
-        self.repo.commit("add")
-        result = self.repo.check("--gate", "--intended")
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("property HeadlessNewKnob added", result.stdout)
-        self.assertIn("outside the trusted class", result.stdout)
-
-    def test_should_ignore_intended_outside_the_gate(self) -> None:
-        self.repo.edit("src/Headless.NET.Sdk/build/SupportGeneral.props", "<_HeadlessPrivate>", "<HeadlessNewKnob>x</HeadlessNewKnob><_HeadlessPrivate>")
-        self.repo.commit("add")
-        result = self.repo.check("--intended")
-        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn("--intended needs --gate", result.stderr)
+    def test_should_reject_the_removed_gate_flags(self) -> None:
+        for flag in ("--gate", "--intended"):
+            result = self.repo.check(flag)
+            self.assertEqual(result.returncode, 2, flag + result.stdout + result.stderr)
 
     def test_should_fail_closed_with_a_fetch_hint_when_no_release_tag_exists(self) -> None:
         self.repo.git("tag", "-d", "0.1.0")

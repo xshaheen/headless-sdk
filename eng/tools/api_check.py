@@ -21,11 +21,12 @@ The head is the working tree, so uncommitted edits count; the report says when t
 
 Exit codes: 0 pass; 1 the branch changes the surface; 2 the check could not run (no release tag,
 an unresolvable base, unreadable XML), which fails closed; 3 only the release precondition failed.
---gate is the local gate's form: exit 3 becomes a warning and 0, because a branch cannot fix what
-main already holds, and --intended turns exit 1 into 0 for a change its author means to make, still
-printing every name. Standard library only.
+There is no override: it is the check a release under the owner's standing grant for upstream fixes
+must pass, so it has one meaning. It is not a stage of the local gate, because its release
+comparison would fail every branch while main holds unreleased surface changes. Standard library
+only.
 
-Usage: python3 eng/tools/api_check.py [--base origin/main] [--gate [--intended]]
+Usage: python3 eng/tools/api_check.py [--base origin/main]
 """
 
 from __future__ import annotations
@@ -238,12 +239,7 @@ def report(comparison: Comparison) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--base", default="origin/main", help="branch whose merge base judges this branch")
-    parser.add_argument("--gate", action="store_true", help="local gate form: unreleased changes on main only warn")
-    parser.add_argument("--intended", action="store_true", help="with --gate: report the branch's surface change without failing")
     args = parser.parse_args()
-    if args.intended and not args.gate:
-        print("api-check: --intended needs --gate; the plain check always fails on a surface change", file=sys.stderr)
-        return 2
 
     try:
         root = Path(str(git("rev-parse", "--show-toplevel")).strip())
@@ -277,20 +273,13 @@ def main() -> int:
         print("\n".join(f"  {path}" for path in branch.changed_files))
 
     if branch.failed:
-        if args.intended:
-            print("api-check: surface change accepted by API_CHANGE=intended; this branch is outside the trusted class.")
-            return 0
         print("api-check: failed: this branch changes the public surface, so it is outside the trusted class.")
         return 1
     if release.failed:
-        message = (
-            f"release precondition only: main holds public-surface changes since {tag} that this "
-            "branch does not make; a release cut from this head would ship them."
+        print(
+            f"api-check: failed: release precondition only: main holds public-surface changes since {tag} "
+            "that this branch does not make; a release cut from this head would ship them."
         )
-        if args.gate:
-            print(f"api-check: warning: {message}")
-            return 0
-        print(f"api-check: failed: {message}")
         return 3
     print("api-check: passed: no public surface change against the merge base or the last release tag.")
     return 0

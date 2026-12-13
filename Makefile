@@ -23,10 +23,7 @@ PROOF = $(PYTHON) eng/tools/proof.py
 # Proof bundles kept per run of verify; older ones are deleted when verify starts (each holds the six
 # packages and the TRX files).
 PROOF_KEEP ?= 3
-CHECK_GATES ?= format-check test-tools api-check-gate test-static verify
-# API_CHANGE=intended lets the gate's api-check report a public-surface change this branch means to make
-# instead of failing on it; make api-check itself ignores it.
-API_CHANGE ?=
+CHECK_GATES ?= format-check test-tools test-static verify
 HOOK_BASE_REF ?=
 CLASS ?=
 JSON ?=
@@ -115,7 +112,7 @@ endef
 .PHONY: help
 help: ## Show targets and examples
 	@awk 'BEGIN {FS = ":.*##"} /^##@/ {printf "\n%s\n", substr($$0, 5)} /^[a-zA-Z0-9_.-]+:.*##/ {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
-	@printf '\nConventions:\n  JSON=1 prints doctor as the contract report; CLASS narrows test-class (MTP --filter-class globs,\n  space-separated); LOCAL_VERSION overrides the unique local pack version; PROOF_KEEP bounds the\n  kept proof bundles; TEST selects prove'"'"'s tests (an MTP --filter-method glob) and BASE its base ref;\n  FORCE=1 makes verify rerun sources it already proved; API_CHANGE=intended lets the gate pass an\n  intended public-surface change (api-check still reports it); NO_COLOR is honored.\n'
+	@printf '\nConventions:\n  JSON=1 prints doctor as the contract report; CLASS narrows test-class (MTP --filter-class globs,\n  space-separated); LOCAL_VERSION overrides the unique local pack version; PROOF_KEEP bounds the\n  kept proof bundles; TEST selects prove'"'"'s tests (an MTP --filter-method glob) and BASE its base ref;\n  FORCE=1 makes verify rerun sources it already proved; NO_COLOR is honored.\n'
 	@printf '\nExamples:\n  make test-static\n  make test-class CLASS='"'"'*ScaffoldingTests*'"'"'\n  make test-failed\n  make prove TEST='"'"'*should_keep_vulnerable_package_findings*'"'"'\n  make api-check\n  make verify-affected\n  make doctor JSON=1\n'
 
 # doctor report. stdin: one check per line, `group|component|check|status|reason|fix`
@@ -226,26 +223,23 @@ build: ## Incremental build after make restore; full log in CLI_DIR/build.log
 # from git history: against the merge base with BASE (what this branch changes) and against the last
 # release tag (what a release from this head would ship). Exit 1 means the branch changes the
 # surface, 3 means only main's unreleased changes do, and 2 means it could not compare (fetch tags).
+# It is the check a release under the owner's standing grant for upstream fixes must pass, not a stage
+# of verify-affected: its release comparison would fail every branch while main holds unreleased
+# surface changes. It has no override.
 .PHONY: api-check
 api-check: ## Fail on any added or removed public property, item, or target name, or package, against the merge base and the last release tag
 	@$(PYTHON) eng/tools/api_check.py --base "$(BASE)"
 
-# The gate's form: a branch cannot fix what main already holds, so unreleased changes since the tag
-# only warn here, and API_CHANGE=intended reports the branch's own change without failing.
-.PHONY: api-check-gate
-api-check-gate: ## api-check as check runs it: main's unreleased changes warn; API_CHANGE=intended accepts the branch's own change
-	@$(PYTHON) eng/tools/api_check.py --base "$(BASE)" --gate $(if $(filter intended,$(API_CHANGE)),--intended)
-
 # This repo has one solution and one test project, so there is no affected routing: the local gate
 # is check's gates, and verify inside it writes the proof bundle for the PR.
 .PHONY: verify-affected
-verify-affected: ## Local gate before publishing: check's gates (format-check, test-tools, api-check-gate, test-static, verify); no affected routing here
+verify-affected: ## Local gate before publishing: check's gates (format-check, test-tools, test-static, verify); no affected routing here
 	@$(MAKE) check
 
 # Loops instead of listing the gates as prerequisites so one failed gate does not hide the next;
 # a dry run still only prints because each sub-make inherits -n.
 .PHONY: check
-check: ## CI gate: runs every gate in CHECK_GATES (format-check test-tools api-check-gate test-static verify) and reports each failure
+check: ## CI gate: runs every gate in CHECK_GATES (format-check test-tools test-static verify) and reports each failure
 	@failed=; for t in $(CHECK_GATES); do $(MAKE) $$t || failed="$$failed $$t"; done; \
 	  [ -z "$$failed" ] || { echo "check: failed:$$failed" >&2; exit 1; }; echo "check: passed: $(CHECK_GATES)"
 
