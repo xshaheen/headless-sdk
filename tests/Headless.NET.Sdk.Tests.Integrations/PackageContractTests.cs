@@ -80,9 +80,6 @@ public sealed class PackageContractTests(HeadlessSdkPackageFixture fixture) : IC
         ["Microsoft.CodeAnalysis.BannedApiAnalyzers"] = "[5.6.0]",
         ["Microsoft.Sbom.Targets"] = "[4.1.13]",
         ["Microsoft.VisualStudio.Threading.Analyzers"] = "[18.12.1]",
-        ["ReflectionAnalyzers"] = "[0.3.1]",
-        ["Roslynator.Analyzers"] = "[5.0.1]",
-        ["Roslynator.Formatting.Analyzers"] = "[5.0.1]",
         ["SmartAnalyzers.MultithreadingAnalyzer"] = "[1.1.31]",
     };
 

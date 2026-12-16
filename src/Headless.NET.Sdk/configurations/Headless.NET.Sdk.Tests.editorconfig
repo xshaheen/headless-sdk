@@ -35,8 +35,9 @@ dotnet_diagnostic.CA1861.severity = none
 # Test assertions often inspect ILogger calls directly; suppress this analyzer for test-only code
 dotnet_diagnostic.CA1873.severity = none
 # CA2000: Dispose objects before losing scope
-# Mock setups delegate lifecycle to consuming code; test-scoped objects cleaned up by test framework
-dotnet_diagnostic.CA2000.severity = suggestion
+# Mock setups delegate lifecycle to consuming code; test-scoped objects are cleaned up by the test
+# framework, and running CA2000 dataflow analysis on tests adds high compile cost.
+dotnet_diagnostic.CA2000.severity = none
 # CA2012: ValueTask should be directly awaited
 # NSubstitute .Returns(ValueTask.FromResult(...)) is a false positive - each call returns fresh ValueTask
 dotnet_diagnostic.CA2012.severity = none
@@ -109,16 +110,6 @@ dotnet_diagnostic.MA0176.severity = none
 # AsyncFixer03/VSTHRD100: Async void method
 # Tests may have intentional async void methods for testing reflection
 dotnet_diagnostic.VSTHRD100.severity = suggestion
-
-############################################################
-# ReflectionAnalyzers (REFL)
-############################################################
-
-# REFL009/REFL016/REFL017: Reflection member analysis
-# Tests verify reflection behavior on internal/dynamic members
-dotnet_diagnostic.REFL009.severity = suggestion
-dotnet_diagnostic.REFL016.severity = suggestion
-dotnet_diagnostic.REFL017.severity = suggestion
 
 ############################################################
 # ErrorProne.NET.CoreAnalyzers (EPC, ERP)

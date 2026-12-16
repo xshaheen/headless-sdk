@@ -40,6 +40,12 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
         {
             Assert.Contains($"\"{analyzerPackage}/", assets, StringComparison.Ordinal);
         }
+
+        string[] droppedPackages = ["Roslynator.Analyzers", "Roslynator.Formatting.Analyzers", "ReflectionAnalyzers"];
+        foreach (var droppedPackage in droppedPackages)
+        {
+            Assert.DoesNotContain($"\"{droppedPackage}/", assets, StringComparison.Ordinal);
+        }
     }
 
     [Theory]
@@ -583,5 +589,224 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
             2,
             Directory.GetFiles(multiTarget.RootDirectory, "analyzers.sarif", SearchOption.AllDirectories).Length
         );
+    }
+
+    [Fact]
+    public async Task should_detect_kept_defect_classes_without_duplicate_diagnostics_when_building_library()
+    {
+        await using var project = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: $"Headless.NET.Sdk/{fixture.PackageVersion}",
+            targetFramework: "net10.0",
+            includePackageReference: false,
+            additionalFiles: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["DefectSamples.cs"] = """
+                using System;
+                using System.Collections.Generic;
+                using System.IO;
+                using System.Threading;
+                using System.Threading.Tasks;
+
+                namespace ConsumerProject;
+
+                public interface BadInterfaceName
+                {
+                    void Run();
+                }
+
+                public sealed class Publisher
+                {
+                    public event EventHandler? Changed;
+                    public void Raise() => Changed?.Invoke(this, EventArgs.Empty);
+                }
+
+                public readonly struct Result<T>
+                {
+                    public T Value { get; init; }
+                }
+
+                public sealed class DefectSamples
+                {
+                    [ThreadStatic]
+                    private int _instanceThreadStatic;
+
+                    private static readonly object _gate = new();
+
+                    private static Task ConsumeAsync(Stream stream) => stream.ReadAsync(new byte[4], 0, 4);
+                    private static Task<bool> TryCommitAsync() => Task.FromResult(true);
+                    private static Task<Result<int>> TryPersistAsync() => Task.FromResult(new Result<int>());
+
+                    // CA2000: local disposable leak stays active in production libraries.
+                    public static int LeakLocalStream(string path)
+                    {
+                        var stream = File.OpenRead(path);
+                        return stream.ReadByte();
+                    }
+
+                    // CA2025: disposable passed into task returned outside the using block (MA0100 misses this; AsyncFixer04 is disabled).
+                    public static Task PassDisposableOutsideUsing()
+                    {
+                        Task pending;
+                        using (var stream = new MemoryStream())
+                        {
+                            pending = ConsumeAsync(stream);
+                        }
+
+                        return pending;
+                    }
+
+                    // MA0100: instance method called on using variable in return statement (CA2025 misses this; AsyncFixer04 is disabled).
+                    public static Task<int> ReturnMemberTaskInsideUsing()
+                    {
+                        using var stream = new MemoryStream();
+                        return stream.ReadAsync(new byte[4], 0, 4);
+                    }
+
+                    // VSTHRD101: async void lambda attached to an event handler (MA0147 skips event assignments).
+                    public static void AttachAsyncVoidEventHandler(Publisher publisher)
+                    {
+                        publisher.Changed += async (_, _) => await Task.Yield();
+                    }
+
+                    // AsyncFixer05: nested Task<Task>.
+                    public static async Task AwaitNestedTaskAsync()
+                    {
+                        Task pending = Task.FromResult(TryCommitAsync());
+                        await pending;
+                    }
+
+                    // AsyncFixer06: Func<Task> silently discards Task<bool> return value.
+                    public static async Task DiscardTaskResultInDelegateAsync()
+                    {
+                        Func<Task> commit = () => TryCommitAsync();
+                        await commit();
+                    }
+
+                    // EPC12: logging only ex.Message drops stack trace and inner exception.
+                    public static string ObserveOnlyExceptionMessage()
+                    {
+                        try
+                        {
+                            return "ok";
+                        }
+                        catch (Exception ex)
+                        {
+                            return ex.Message;
+                        }
+                    }
+
+                    // EPC13: unobserved Result<T> from an awaited task.
+                    public static async Task IgnoreAwaitedResultAsync()
+                    {
+                        await TryPersistAsync();
+                    }
+
+                    // ERP022: swallowed generic catch block.
+                    public int SwallowGenericException()
+                    {
+                        try
+                        {
+                            return _instanceThreadStatic;
+                        }
+                        catch
+                        {
+                            return 0;
+                        }
+                    }
+
+                    // MT1012: Monitor.Enter without guaranteed Monitor.Exit in finally.
+                    public static void AcquireMonitorWithoutFinally()
+                    {
+                        Monitor.Enter(_gate);
+                        Monitor.Exit(_gate);
+                    }
+
+                    // MA0079: IAsyncEnumerable enumeration missing WithCancellation(ct).
+                    public static async Task EnumerateWithoutCancellationAsync(
+                        IAsyncEnumerable<int> items,
+                        CancellationToken ct
+                    )
+                    {
+                        await foreach (var item in items)
+                        {
+                            await Task.Delay(item, ct);
+                        }
+                    }
+                }
+                """,
+            }
+        );
+
+        var result = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} --no-incremental -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+
+        // MT1012/MT1013 are errors by default, so the build fails while emitting every analyzer diagnostic.
+        Assert.NotEqual(0, result.ExitCode);
+        Assert.DoesNotContain("error CS", result.Output, StringComparison.Ordinal);
+
+        string[] expectedDiagnostics =
+        [
+            "CA2000",
+            "CA2025",
+            "CA2259",
+            "MA0100",
+            "MA0079",
+            "VSTHRD101",
+            "AsyncFixer05",
+            "AsyncFixer06",
+            "EPC12",
+            "EPC13",
+            "ERP022",
+            "MT1012",
+            "IDE1006",
+        ];
+        foreach (var diagnostic in expectedDiagnostics)
+        {
+            Assert.Contains(diagnostic, result.Output, StringComparison.Ordinal);
+        }
+
+        // Deduplicated rules stay quiet when their replacements report the defect.
+        Assert.DoesNotContain("VSTHRD116", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("AsyncFixer04", result.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task should_skip_ca2000_in_test_projects_when_building_with_test_sdk()
+    {
+        await using var project = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: $"Headless.NET.Sdk.Test/{fixture.PackageVersion}",
+            targetFramework: "net10.0",
+            includePackageReference: false,
+            extraProperties: new Dictionary<string, string>(StringComparer.Ordinal) { ["OutputType"] = "Library" },
+            additionalFiles: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["TestDisposableConsumer.cs"] = """
+                using System.IO;
+
+                namespace ConsumerProject;
+
+                public static class TestDisposableConsumer
+                {
+                    public static int read_without_disposing(string path)
+                    {
+                        var stream = File.OpenRead(path);
+                        return stream.ReadByte();
+                    }
+                }
+                """,
+            }
+        );
+
+        var result = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} --no-incremental -p:ContinuousIntegrationBuild=true -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+
+        Assert.True(result.ExitCode == 0, result.Output);
+        Assert.DoesNotContain("CA2000", result.Output, StringComparison.Ordinal);
     }
 }

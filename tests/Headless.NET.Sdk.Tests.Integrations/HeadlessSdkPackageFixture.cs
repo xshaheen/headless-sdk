@@ -35,9 +35,6 @@ public sealed class HeadlessSdkPackageFixture : IAsyncLifetime
         "Meziantou.Analyzer",
         "Microsoft.CodeAnalysis.BannedApiAnalyzers",
         "Microsoft.VisualStudio.Threading.Analyzers",
-        "ReflectionAnalyzers",
-        "Roslynator.Analyzers",
-        "Roslynator.Formatting.Analyzers",
         "SmartAnalyzers.MultithreadingAnalyzer",
     ];
 

@@ -51,7 +51,7 @@ See the repository [consumption-mode reference](https://github.com/xshaheen/head
 
 - Direct opt-in only: no `buildTransitive` assets are shipped.
 - Explicit target frameworks only; Headless does not infer a TFM.
-- Mandatory nine-package analyzer baseline plus default-on, consumer-configurable general, Newtonsoft.Json, and BCL guard-clause banned APIs.
+- Mandatory six-package analyzer baseline plus default-on, consumer-configurable general, Newtonsoft.Json, and BCL guard-clause banned APIs.
 - VSTHRD103 is off by default because CA1849 reports the same blocking calls. The bundled `vs-threading.SyncMethodsToExcludeFromVSTHRD103.Headless.txt` exclusion list, which skips non-blocking sync calls such as EF Core `Add`/`AddRange`, in-memory stream I/O, and `CancellationTokenSource.Cancel`, takes effect only for a consumer that turns VSTHRD103 back on.
 - CI-only compiler, analyzer, nullable, and MSBuild warning escalation.
 - Opt-in analyzer timing reports with `-p:ReportAnalyzer=true`; opt-in SARIF analyzer logs (`HeadlessWriteAnalyzerErrorLog=true`) and build-orchestrator analyzer scoping (`HeadlessAnalyzeProjectsFile=<path>`).

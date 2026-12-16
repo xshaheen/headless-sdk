@@ -312,7 +312,7 @@ dotnet_diagnostic.CA1027.severity = none
 dotnet_diagnostic.CA1028.severity = suggestion
 # CA1031: Do not catch general exception types
 dotnet_diagnostic.CA1031.severity = none
-# CA1032/RCS1194: Implement standard exception constructors
+# CA1032: Implement standard exception constructors
 dotnet_diagnostic.CA1032.severity = none
 # CA1034: Nested types should not be visible
 dotnet_diagnostic.CA1034.severity = none
@@ -398,6 +398,35 @@ dotnet_diagnostic.CA2208.severity = none
 dotnet_diagnostic.CA2214.severity = none
 # CA2227: Collection properties should be read only
 dotnet_diagnostic.CA2227.severity = silent
+# CA2300/CA2301/CA2302/CA2305/CA2310/CA2311/CA2312/CA2315/CA2321/CA2322: obsolete .NET Framework
+# deserializers (BinaryFormatter, LosFormatter, NetDataContractSerializer, ObjectStateFormatter,
+# JavaScriptSerializer) removed or absent on modern .NET; running their dataflow analyzers on
+# every compile adds overhead without protecting modern consumers.
+dotnet_diagnostic.CA2300.severity = none
+dotnet_diagnostic.CA2301.severity = none
+dotnet_diagnostic.CA2302.severity = none
+dotnet_diagnostic.CA2305.severity = none
+dotnet_diagnostic.CA2310.severity = none
+dotnet_diagnostic.CA2311.severity = none
+dotnet_diagnostic.CA2312.severity = none
+dotnet_diagnostic.CA2315.severity = none
+dotnet_diagnostic.CA2321.severity = none
+dotnet_diagnostic.CA2322.severity = none
+# CA3001-CA3012: legacy WebForms/MVC interprocedural taint-analysis suite disabled by default in
+# .NET Recommended mode; heavy dataflow cost across every compile with negligible modern coverage.
+# Keep CA2100 and the CA53xx/CA54xx security rules active.
+dotnet_diagnostic.CA3001.severity = none
+dotnet_diagnostic.CA3002.severity = none
+dotnet_diagnostic.CA3003.severity = none
+dotnet_diagnostic.CA3004.severity = none
+dotnet_diagnostic.CA3005.severity = none
+dotnet_diagnostic.CA3006.severity = none
+dotnet_diagnostic.CA3007.severity = none
+dotnet_diagnostic.CA3008.severity = none
+dotnet_diagnostic.CA3009.severity = none
+dotnet_diagnostic.CA3010.severity = none
+dotnet_diagnostic.CA3011.severity = none
+dotnet_diagnostic.CA3012.severity = none
 # CA5359: keeps the error severity of the disabled MA0039
 dotnet_diagnostic.CA5359.severity = error
 # CA5394: Do not use insecure randomness
@@ -425,7 +454,7 @@ dotnet_diagnostic.MA0001.severity = warning
 # MA0002: IEqualityComparer<string> or IComparer<string> is missing
 dotnet_diagnostic.MA0002.severity = warning
 MA0002.report_only_non_ordinal = true
-# RCS1090/MA0004/VSTHRD111: Use .ConfigureAwait — CA2007 is the single source of truth
+# MA0004/VSTHRD111: Use .ConfigureAwait — CA2007 is the single source of truth
 dotnet_diagnostic.MA0004.severity = none
 # MA0005: duplicate of CA1825
 dotnet_diagnostic.MA0005.severity = none
@@ -468,8 +497,6 @@ dotnet_diagnostic.MA0025.severity = suggestion
 dotnet_diagnostic.MA0026.severity = suggestion
 # MA0027: duplicate of CA2200
 dotnet_diagnostic.MA0027.severity = none
-# MA0029: duplicate of RCS1077
-dotnet_diagnostic.MA0029.severity = none
 # MA0040: duplicate of CA2016 (forward the CancellationToken). MA0032 also reports overloads
 # when no token is in scope, which is noisy. MA0079/MA0080 cover IAsyncEnumerable.
 dotnet_diagnostic.MA0040.severity = none
@@ -486,8 +513,6 @@ dotnet_diagnostic.MA0039.severity = none
 dotnet_diagnostic.MA0042.severity = none
 # MA0043: duplicate of CA1507
 dotnet_diagnostic.MA0043.severity = none
-# MA0044: duplicate of RCS1097
-dotnet_diagnostic.MA0044.severity = none
 # MA0045: Do not use blocking calls, even when the calling method must become async
 # Advice for migrating sync code to async, not a defect. VSTHRD002 already reports synchronous
 # task waits, and in measured consumers this was the most-suppressed analyzer rule.
@@ -516,8 +541,6 @@ dotnet_diagnostic.MA0069.severity = none
 dotnet_diagnostic.MA0070.severity = none
 # MA0072: duplicate of CA2219
 dotnet_diagnostic.MA0072.severity = none
-# MA0078: duplicate of RCS1077
-dotnet_diagnostic.MA0078.severity = none
 # MA0079: Forward the CancellationToken using .WithCancellation()
 dotnet_diagnostic.MA0079.severity = warning
 # MA0080: Use a cancellation token using .WithCancellation()
@@ -526,12 +549,8 @@ dotnet_diagnostic.MA0080.severity = warning
 dotnet_diagnostic.MA0082.severity = none
 # MA0086: duplicate of CA1065
 dotnet_diagnostic.MA0086.severity = none
-# MA0090: duplicate of RCS1259
-dotnet_diagnostic.MA0090.severity = none
 # MA0095: duplicate of CA1067
 dotnet_diagnostic.MA0095.severity = none
-# MA0098: duplicate of RCS1246
-dotnet_diagnostic.MA0098.severity = none
 # MA0110: duplicate of SYSLIB1045 (Regex source generator)
 dotnet_diagnostic.MA0110.severity = none
 # MA0129: duplicate of VSTHRD107
@@ -544,129 +563,6 @@ dotnet_diagnostic.MA0147.severity = none
 # Internal types resolved only through DI or used across InternalsVisibleTo seams look unused to
 # the analyzer, so it reports false positives in most service code.
 dotnet_diagnostic.MA0182.severity = none
-# MA0184: duplicate of RCS1214
-dotnet_diagnostic.MA0184.severity = none
-
-############################################################
-# Roslynator.Analyzers (RCS1xxx)
-############################################################
-
-# RCS1015: duplicate of CA1507
-dotnet_diagnostic.RCS1015.severity = none
-# RCS1021: Convert lambda expression body to expression-body (duplicate of IDE0053)
-dotnet_diagnostic.RCS1021.severity = none
-# RCS1032: duplicate of IDE0047
-dotnet_diagnostic.RCS1032.severity = none
-# RCS1033: duplicate of MA0073
-dotnet_diagnostic.RCS1033.severity = none
-# RCS1037: CSharpier owns indentation and trailing whitespace
-dotnet_diagnostic.RCS1037.severity = none
-# RCS1043: duplicate of MA0204
-dotnet_diagnostic.RCS1043.severity = none
-# RCS1044: duplicate of CA2200
-dotnet_diagnostic.RCS1044.severity = none
-# RCS1046/VSTHRD200: Asynchronous method name should end with 'Async'
-dotnet_diagnostic.RCS1046.severity = none
-# RCS1049: duplicate of MA0073
-dotnet_diagnostic.RCS1049.severity = none
-# RCS1058: duplicate of IDE0054
-dotnet_diagnostic.RCS1058.severity = none
-# RCS1059: duplicate of MA0064/CA2002
-dotnet_diagnostic.RCS1059.severity = none
-# RCS1075: duplicate of ERP022, which reports every unobserving catch-all
-dotnet_diagnostic.RCS1075.severity = none
-# RCS1084: duplicate of IDE0029
-dotnet_diagnostic.RCS1084.severity = none
-# RCS1085: duplicate of IDE0032
-dotnet_diagnostic.RCS1085.severity = none
-# RCS1090/MA0004/VSTHRD111: Use .ConfigureAwait — CA2007 is the single source of truth
-dotnet_diagnostic.RCS1090.severity = none
-# RCS1102: duplicate of CA1052
-dotnet_diagnostic.RCS1102.severity = none
-# RCS1104: duplicate of IDE0075
-dotnet_diagnostic.RCS1104.severity = none
-# RCS1110: duplicate of MA0047
-dotnet_diagnostic.RCS1110.severity = none
-# RCS1129: duplicate of CA1805
-dotnet_diagnostic.RCS1129.severity = none
-# RCS1155: duplicate of CA1862
-dotnet_diagnostic.RCS1155.severity = none
-# RCS1156: duplicate of CA1820
-dotnet_diagnostic.RCS1156.severity = none
-# RCS1158: duplicate of CA1000
-dotnet_diagnostic.RCS1158.severity = none
-# RCS1159: duplicate of CA1003
-dotnet_diagnostic.RCS1159.severity = none
-# RCS1160: duplicate of MA0017, which also covers internal constructors
-dotnet_diagnostic.RCS1160.severity = none
-# RCS1163: Unused parameter (deprecated - use dotnet_code_quality_unused_parameters, IDE0060)
-dotnet_diagnostic.RCS1163.severity = none
-# RCS1169: duplicate of IDE0044
-dotnet_diagnostic.RCS1169.severity = none
-# RCS1170: EF Core, serializers and the Headless save pipeline write private setters through reflection or the EF entry, never a call the compiler sees, so it flags every mapped property
-dotnet_diagnostic.RCS1170.severity = none
-# RCS1186: contradicts SYSLIB1045: recommends a cached Regex instance over the source generator
-dotnet_diagnostic.RCS1186.severity = none
-# RCS1187: duplicate of CA1802
-dotnet_diagnostic.RCS1187.severity = none
-# RCS1193: duplicate of MA0081
-dotnet_diagnostic.RCS1193.severity = none
-# CA1032/RCS1194: Implement standard exception constructors
-dotnet_diagnostic.RCS1194.severity = none
-# RCS1195: duplicate of MA0205
-dotnet_diagnostic.RCS1195.severity = none
-# RCS1203: duplicate of CA1018
-dotnet_diagnostic.RCS1203.severity = none
-# RCS1204: duplicate of MA0019
-dotnet_diagnostic.RCS1204.severity = none
-# RCS1211: duplicate of MA0071
-dotnet_diagnostic.RCS1211.severity = none
-# RCS1221: duplicate of IDE0019
-dotnet_diagnostic.RCS1221.severity = none
-# RCS1227: duplicate of MA0050
-dotnet_diagnostic.RCS1227.severity = none
-# RCS1229: duplicate of AsyncFixer04/MA0100
-dotnet_diagnostic.RCS1229.severity = none
-# RCS1234: duplicate of CA1069
-dotnet_diagnostic.RCS1234.severity = none
-# RCS1244: duplicate of IDE0034
-dotnet_diagnostic.RCS1244.severity = none
-# RCS1251: duplicate of MA0206
-dotnet_diagnostic.RCS1251.severity = none
-
-############################################################
-# Roslynator.Formatting.Analyzers (RCS0xxx)
-# CSharpier owns layout. Only structural blank-line rules that CSharpier preserves stay on.
-############################################################
-
-# CSharpier owns wrapping, indentation, braces, and accessor layout.
-# Roslynator.Formatting.Analyzers adds structural blank lines that CSharpier preserves.
-roslynator_max_line_length = 120
-# RCS0001/RCS0008: Separate statements at embedded-statement and block boundaries
-dotnet_diagnostic.RCS0001.severity = suggestion
-dotnet_diagnostic.RCS0008.severity = suggestion
-# RCS0002/RCS0005: Separate region contents from region directives
-dotnet_diagnostic.RCS0002.severity = suggestion
-dotnet_diagnostic.RCS0005.severity = suggestion
-# RCS0003/RCS0006: Separate using directive lists from surrounding content
-dotnet_diagnostic.RCS0003.severity = suggestion
-dotnet_diagnostic.RCS0006.severity = suggestion
-# RCS0009/RCS0010: Separate declarations and documentation
-dotnet_diagnostic.RCS0009.severity = suggestion
-dotnet_diagnostic.RCS0010.severity = suggestion
-# RCS0012: Add blank line between single-line declarations
-# Grouping consecutive single-line declarations, such as a block of readonly fields, is idiomatic C#.
-dotnet_diagnostic.RCS0012.severity = none
-# RCS0045: Use line feed as newline
-dotnet_diagnostic.RCS0045.severity = suggestion
-# RCS0046: Use spaces instead of tabs (CSharpier owns indentation and trailing whitespace)
-dotnet_diagnostic.RCS0046.severity = none
-# RCS0056: A line is too long
-# CSharpier owns line width; what it cannot wrap is literals and inline suppression reasons.
-dotnet_diagnostic.RCS0056.severity = none
-# RCS0057/RCS0058: Normalize whitespace at file boundaries
-dotnet_diagnostic.RCS0057.severity = suggestion
-dotnet_diagnostic.RCS0058.severity = suggestion
 
 ############################################################
 # Microsoft.VisualStudio.Threading.Analyzers (VSTHRD)
@@ -715,7 +611,7 @@ dotnet_diagnostic.VSTHRD108.severity = none
 dotnet_diagnostic.VSTHRD109.severity = none
 # VSTHRD110: duplicate of MA0134, which costs a tenth as much
 dotnet_diagnostic.VSTHRD110.severity = none
-# RCS1090/MA0004/VSTHRD111: Use .ConfigureAwait — CA2007 is the single source of truth
+# MA0004/VSTHRD111: Use .ConfigureAwait — CA2007 is the single source of truth
 dotnet_diagnostic.VSTHRD111.severity = none
 # VSTHRD112: Visual Studio/JoinableTaskFactory-only; no-op cost elsewhere
 dotnet_diagnostic.VSTHRD112.severity = none
@@ -725,13 +621,13 @@ dotnet_diagnostic.VSTHRD113.severity = none
 dotnet_diagnostic.VSTHRD114.severity = none
 # VSTHRD115: Visual Studio/JoinableTaskFactory-only; no-op cost elsewhere
 dotnet_diagnostic.VSTHRD115.severity = none
-# VSTHRD116: [ThreadStatic] on an instance field is silently ignored
-dotnet_diagnostic.VSTHRD116.severity = warning
+# VSTHRD116: duplicate of CA2259 ('ThreadStatic' only affects static fields)
+dotnet_diagnostic.VSTHRD116.severity = none
 # VSTHRD117: duplicate of CA2019 (ThreadStatic fields should not use inline initialization)
 dotnet_diagnostic.VSTHRD117.severity = none
-# RCS1046/VSTHRD200: Asynchronous method name should end with 'Async'
+# VSTHRD200: Asynchronous method name should end with 'Async'
 dotnet_diagnostic.VSTHRD200.severity = none
-# VSTHRD202: Remove unnecessary async state machine. Same policy as AsyncFixer01 and RCS1174:
+# VSTHRD202: Remove unnecessary async state machine. Same policy as AsyncFixer01:
 # dropping async/await moves synchronous exceptions out of the returned Task and ends a using
 # scope before the task completes, so the rewrite is a review decision, not a lint.
 dotnet_diagnostic.VSTHRD202.severity = none
@@ -746,8 +642,9 @@ dotnet_diagnostic.AsyncFixer01.severity = none
 dotnet_diagnostic.AsyncFixer02.severity = none
 # AsyncFixer03: duplicate of VSTHRD100/VSTHRD101
 dotnet_diagnostic.AsyncFixer03.severity = none
-# AsyncFixer04: Fire-and-forget async call inside a using block
-dotnet_diagnostic.AsyncFixer04.severity = warning
+# AsyncFixer04: duplicate of CA2025 and MA0100, which together cover both argument and return
+# disposal lifetimes
+dotnet_diagnostic.AsyncFixer04.severity = none
 # AsyncFixer05: Nested Task<Task> from TaskFactory.StartNew with async lambda
 dotnet_diagnostic.AsyncFixer05.severity = warning
 
@@ -1144,8 +1041,9 @@ dotnet_diagnostic.CA1861.severity = none
 # Test assertions often inspect ILogger calls directly; suppress this analyzer for test-only code
 dotnet_diagnostic.CA1873.severity = none
 # CA2000: Dispose objects before losing scope
-# Mock setups delegate lifecycle to consuming code; test-scoped objects cleaned up by test framework
-dotnet_diagnostic.CA2000.severity = suggestion
+# Mock setups delegate lifecycle to consuming code; test-scoped objects are cleaned up by the test
+# framework, and running CA2000 dataflow analysis on tests adds high compile cost.
+dotnet_diagnostic.CA2000.severity = none
 # CA2012: ValueTask should be directly awaited
 # NSubstitute .Returns(ValueTask.FromResult(...)) is a false positive - each call returns fresh ValueTask
 dotnet_diagnostic.CA2012.severity = none
@@ -1218,16 +1116,6 @@ dotnet_diagnostic.MA0176.severity = none
 # AsyncFixer03/VSTHRD100: Async void method
 # Tests may have intentional async void methods for testing reflection
 dotnet_diagnostic.VSTHRD100.severity = suggestion
-
-############################################################
-# ReflectionAnalyzers (REFL)
-############################################################
-
-# REFL009/REFL016/REFL017: Reflection member analysis
-# Tests verify reflection behavior on internal/dynamic members
-dotnet_diagnostic.REFL009.severity = suggestion
-dotnet_diagnostic.REFL016.severity = suggestion
-dotnet_diagnostic.REFL017.severity = suggestion
 
 ############################################################
 # ErrorProne.NET.CoreAnalyzers (EPC, ERP)
