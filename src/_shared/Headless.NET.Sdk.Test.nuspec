@@ -30,9 +30,6 @@
       <dependency id="Microsoft.Testing.Extensions.Retry" version="$MtpRetryVersion$" include="All" />
       <dependency id="Microsoft.Testing.Extensions.TrxReport" version="$MtpTrxReportVersion$" include="All" />
       <dependency id="Microsoft.VisualStudio.Threading.Analyzers" version="[$VisualStudioThreadingAnalyzersVersion$]" include="All" />
-      <dependency id="ReflectionAnalyzers" version="[$ReflectionAnalyzersVersion$]" include="All" />
-      <dependency id="Roslynator.Analyzers" version="[$RoslynatorAnalyzersVersion$]" include="All" />
-      <dependency id="Roslynator.Formatting.Analyzers" version="[$RoslynatorFormattingAnalyzersVersion$]" include="All" />
       <dependency id="SmartAnalyzers.MultithreadingAnalyzer" version="[$MultithreadingAnalyzerVersion$]" include="All" />
     </dependencies>
   </metadata>

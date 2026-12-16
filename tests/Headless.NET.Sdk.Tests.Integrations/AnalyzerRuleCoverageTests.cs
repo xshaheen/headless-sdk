@@ -13,7 +13,7 @@ using Xunit;
 namespace Headless.NET.Sdk.Tests.Integrations;
 
 // Guards against analyzer version bumps silently introducing rules nobody made a severity
-// decision for: every diagnostic the nine mandatory analyzer packages can report must either be
+// decision for: every diagnostic the six mandatory analyzer packages can report must either be
 // tuned in a shipped editorconfig or explicitly recorded in AnalyzerRulesAtPackageDefaults.txt
 // (a conscious "package default accepted" review record). Pure source/cache check - no packaging
 // fixture - modeled as a gate on Meziantou.NET.Sdk's generated-config approach.
@@ -26,9 +26,6 @@ public sealed partial class AnalyzerRuleCoverageTests
         "AsyncFixer",
         "Microsoft.VisualStudio.Threading.Analyzers",
         "SmartAnalyzers.MultithreadingAnalyzer",
-        "Roslynator.Analyzers",
-        "Roslynator.Formatting.Analyzers",
-        "ReflectionAnalyzers",
         "ErrorProne.NET.CoreAnalyzers",
     ];
 
@@ -45,8 +42,6 @@ public sealed partial class AnalyzerRuleCoverageTests
         "ERP",
         "MA",
         "MT",
-        "RCS",
-        "REFL",
         "RS003",
         "VSTHRD",
     ];
@@ -79,7 +74,7 @@ public sealed partial class AnalyzerRuleCoverageTests
         }
 
         // Sanity floor: reflection-loading silently finding nothing would make the gate useless.
-        Assert.True(allRules.Count > 450, $"Expected 450+ rules across the nine analyzers, found {allRules.Count}.");
+        Assert.True(allRules.Count > 250, $"Expected 250+ rules across the six analyzers, found {allRules.Count}.");
 
         var uncovered = allRules.Where(rule => !tuned.Contains(rule.Key) && !reviewed.Contains(rule.Key)).ToList();
         var staleReviewed = reviewed
@@ -111,50 +106,6 @@ public sealed partial class AnalyzerRuleCoverageTests
             staleTuned.Count == 0,
             "Configured analyzer rules no longer reported by any mandatory package:\n" + string.Join('\n', staleTuned)
         );
-    }
-
-    [Fact]
-    public void formatting_analyzer_policy_should_enable_only_csharpier_compatible_rules()
-    {
-        var repositoryRoot = TestRepository.FindRoot("formatting analyzer policy");
-        var version = TestRepository.ReadCentralPackageVersion("Roslynator.Formatting.Analyzers");
-        var formattingRules = LoadSupportedDiagnosticIds("Roslynator.Formatting.Analyzers", version);
-        string[] expectedRules =
-        [
-            "RCS0001=suggestion",
-            "RCS0002=suggestion",
-            "RCS0003=suggestion",
-            "RCS0005=suggestion",
-            "RCS0006=suggestion",
-            "RCS0008=suggestion",
-            "RCS0009=suggestion",
-            "RCS0010=suggestion",
-            "RCS0012=none",
-            "RCS0045=suggestion",
-            "RCS0046=none",
-            "RCS0056=none",
-            "RCS0057=suggestion",
-            "RCS0058=suggestion",
-        ];
-
-        foreach (var fileName in new[] { "Headless.NET.Sdk.Analyzers.editorconfig" })
-        {
-            var analyzerConfig = File.ReadAllText(
-                Path.Combine(repositoryRoot, "src", "Headless.NET.Sdk", "configurations", fileName)
-            );
-            var configuredFormattingRules = SeverityLine
-                .Matches(analyzerConfig)
-                .Select(match => (RuleId: match.Groups[1].Value, Severity: match.Groups[2].Value))
-                .Where(setting => formattingRules.Contains(setting.RuleId, StringComparer.OrdinalIgnoreCase))
-                .OrderBy(setting => setting.RuleId, StringComparer.Ordinal)
-                .Select(setting => $"{setting.RuleId}={setting.Severity}")
-                .ToArray();
-
-            Assert.Equal(expectedRules, configuredFormattingRules);
-            Assert.Matches(@"(?m)^roslynator_max_line_length\s*=\s*120\s*$", analyzerConfig);
-            Assert.DoesNotMatch(@"(?m)^dotnet_diagnostic\.RCS0007\.severity\s*=", analyzerConfig);
-            Assert.DoesNotMatch(@"(?m)^dotnet_diagnostic\.RCS0011\.severity\s*=", analyzerConfig);
-        }
     }
 
     // This repository builds with plain Microsoft.NET.Sdk, so its own projects get analyzer settings
@@ -261,13 +212,6 @@ public sealed partial class AnalyzerRuleCoverageTests
         "dotnet_code_quality",
         "roslynator_",
     ];
-
-    // Multiline: the formatting policy test matches it against a whole config file.
-    [GeneratedRegex(
-        @"^dotnet_diagnostic\.([A-Za-z0-9]+)\.severity\s*=\s*([a-z]+)",
-        RegexOptions.CultureInvariant | RegexOptions.Multiline
-    )]
-    private static partial Regex SeverityLine { get; }
 
     [GeneratedRegex("in type '([^']+)'", RegexOptions.CultureInvariant)]
     private static partial Regex LoaderFailureTypeName { get; }

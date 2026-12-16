@@ -9,9 +9,6 @@
     <_HeadlessAsyncFixerVersion>2.1.0</_HeadlessAsyncFixerVersion>
     <_HeadlessVisualStudioThreadingAnalyzersVersion>18.13.4</_HeadlessVisualStudioThreadingAnalyzersVersion>
     <_HeadlessMultithreadingAnalyzerVersion>1.1.31</_HeadlessMultithreadingAnalyzerVersion>
-    <_HeadlessRoslynatorAnalyzersVersion>5.0.1</_HeadlessRoslynatorAnalyzersVersion>
-    <_HeadlessRoslynatorFormattingAnalyzersVersion>5.0.1</_HeadlessRoslynatorFormattingAnalyzersVersion>
-    <_HeadlessReflectionAnalyzersVersion>0.3.1</_HeadlessReflectionAnalyzersVersion>
     <_HeadlessErrorProneAnalyzersVersion>0.1.2</_HeadlessErrorProneAnalyzersVersion>
   </PropertyGroup>
 
@@ -52,33 +49,6 @@
     <PackageReference
       Include="SmartAnalyzers.MultithreadingAnalyzer"
       Version="$(_HeadlessMultithreadingAnalyzerVersion)"
-      IsImplicitlyDefined="true"
-    >
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
-    </PackageReference>
-
-    <PackageReference
-      Include="Roslynator.Analyzers"
-      Version="$(_HeadlessRoslynatorAnalyzersVersion)"
-      IsImplicitlyDefined="true"
-    >
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
-    </PackageReference>
-
-    <PackageReference
-      Include="Roslynator.Formatting.Analyzers"
-      Version="$(_HeadlessRoslynatorFormattingAnalyzersVersion)"
-      IsImplicitlyDefined="true"
-    >
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
-    </PackageReference>
-
-    <PackageReference
-      Include="ReflectionAnalyzers"
-      Version="$(_HeadlessReflectionAnalyzersVersion)"
       IsImplicitlyDefined="true"
     >
       <PrivateAssets>all</PrivateAssets>

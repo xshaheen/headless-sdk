@@ -103,7 +103,7 @@ public sealed class SdkPackageAssetsTests(HeadlessSdkPackageFixture fixture) : S
         Assert.Contains("dotnet_diagnostic.CA1707.severity = none", testsEditorConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CS8604.severity = none", testsEditorConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA1849.severity = none", testsEditorConfig, StringComparison.Ordinal);
-        Assert.Contains("dotnet_diagnostic.MA0166.severity = none", testsEditorConfig, StringComparison.Ordinal);
+        Assert.Contains("dotnet_diagnostic.CA2000.severity = none", testsEditorConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA1861.severity = none", testsEditorConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA1859.severity = none", testsEditorConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA1720.severity = none", testsEditorConfig, StringComparison.Ordinal);
@@ -129,10 +129,8 @@ public sealed class SdkPackageAssetsTests(HeadlessSdkPackageFixture fixture) : S
         AssertImplicitAnalyzerReference(implicitAnalyzerReferences, "AsyncFixer");
         AssertImplicitAnalyzerReference(implicitAnalyzerReferences, "Microsoft.VisualStudio.Threading.Analyzers");
         AssertImplicitAnalyzerReference(implicitAnalyzerReferences, "SmartAnalyzers.MultithreadingAnalyzer");
-        AssertImplicitAnalyzerReference(implicitAnalyzerReferences, "Roslynator.Analyzers");
-        AssertImplicitAnalyzerReference(implicitAnalyzerReferences, "Roslynator.Formatting.Analyzers");
-        AssertImplicitAnalyzerReference(implicitAnalyzerReferences, "ReflectionAnalyzers");
         AssertImplicitAnalyzerReference(implicitAnalyzerReferences, "ErrorProne.NET.CoreAnalyzers");
+        Assert.Equal(6, implicitAnalyzerReferences.Count);
 
         var analyzerHygiene = ReadPackageEntry(package, "build/SupportAnalyzerHygiene.targets");
         Assert.Contains("HeadlessDisableSponsorLinkAnalyzers", analyzerHygiene, StringComparison.Ordinal);
@@ -154,9 +152,18 @@ public sealed class SdkPackageAssetsTests(HeadlessSdkPackageFixture fixture) : S
             regularAnalyzerConfig,
             StringComparison.Ordinal
         );
+        Assert.Contains("dotnet_diagnostic.CA2300.severity = none", regularAnalyzerConfig, StringComparison.Ordinal);
+        Assert.Contains("dotnet_diagnostic.CA3001.severity = none", regularAnalyzerConfig, StringComparison.Ordinal);
+        Assert.Contains("dotnet_diagnostic.VSTHRD116.severity = none", regularAnalyzerConfig, StringComparison.Ordinal);
+        Assert.Contains(
+            "dotnet_diagnostic.AsyncFixer04.severity = none",
+            regularAnalyzerConfig,
+            StringComparison.Ordinal
+        );
         Assert.Contains("MA0002.report_only_non_ordinal = true", regularAnalyzerConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.MA0002.severity = warning", regularAnalyzerConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA1028.severity = none", testAnalyzerConfig, StringComparison.Ordinal);
+        Assert.Contains("dotnet_diagnostic.CA2000.severity = none", testAnalyzerConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA2201.severity = none", testAnalyzerConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA2227.severity = none", testAnalyzerConfig, StringComparison.Ordinal);
 
@@ -202,9 +209,6 @@ public sealed class SdkPackageAssetsTests(HeadlessSdkPackageFixture fixture) : S
             "AsyncFixer",
             "Microsoft.VisualStudio.Threading.Analyzers",
             "SmartAnalyzers.MultithreadingAnalyzer",
-            "Roslynator.Analyzers",
-            "Roslynator.Formatting.Analyzers",
-            "ReflectionAnalyzers",
             "ErrorProne.NET.CoreAnalyzers",
         };
 

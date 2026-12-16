@@ -226,25 +226,14 @@ The following analyzer packages are injected as private, implicit dependencies f
 - `AsyncFixer`
 - `Microsoft.VisualStudio.Threading.Analyzers`
 - `SmartAnalyzers.MultithreadingAnalyzer`
-- `Roslynator.Analyzers`
-- `Roslynator.Formatting.Analyzers`
-- `ReflectionAnalyzers`
 - `ErrorProne.NET.CoreAnalyzers`
 
 The sole self-reference exception is a project whose evaluated `PackageId` is
 `Meziantou.Analyzer`; Headless omits that one analyzer reference so the analyzer package can use
-the SDK without depending on itself. The other eight analyzer references and all mandatory policy
+the SDK without depending on itself. The other five analyzer references and all mandatory policy
 still apply.
 
-`Roslynator.Formatting.Analyzers` complements CSharpier without becoming a second formatter. The
-SDK enables file-format guardrails and structural blank-line suggestions around statements
-(`RCS0001`/`RCS0008`), regions (`RCS0002`/`RCS0005`), using lists (`RCS0003`/`RCS0006`), and
-declarations or documentation (`RCS0009`/`RCS0010`). CSharpier preserves these boundaries.
-Accessor rules `RCS0007` and `RCS0011` remain disabled because CSharpier removes those blank lines;
-brace, indentation, wrapping, and blank-line removal rules also remain at package defaults. `RCS0012`
-is off because grouping consecutive single-line declarations, such as a block of fields, is idiomatic
-C#. `RCS0056` is off because CSharpier owns line width, and the lines it cannot wrap are string
-literals and inline suppression reasons that no line-length warning can fix.
+CSharpier owns formatting and layout; the SDK does not inject formatting analyzer packages.
 
 The bundled general, Newtonsoft.Json, and guard-clause banned-symbol lists are enabled by default. The guard-clause list bans the BCL throw helpers `ArgumentNullException.ThrowIfNull`, `ArgumentException.ThrowIfNullOrEmpty` and `ThrowIfNullOrWhiteSpace`, every `ArgumentOutOfRangeException.ThrowIf*`, and `ObjectDisposedException.ThrowIf`, and points to the `Headless.Checks` `Argument.*` and `Ensure.*` guards instead. Consumers can disable the complete banned-symbol policy with `DisableSupportBannedSymbols=true`, or disable any list independently through `IncludeDefaultBannedSymbols=false`, `BannedNewtonsoftJsonSymbols=false`, and `BannedGuardClauseSymbols=false`. The `Microsoft.CodeAnalysis.BannedApiAnalyzers` package remains part of the analyzer infrastructure.
 
@@ -252,13 +241,17 @@ Each defect class is reported by one rule. Where packages overlap, the SDK keeps
 broader trigger set or a code fix and sets the duplicates to `none`. Examples: CA1849 reports blocking
 calls in async code, replacing VSTHRD103, AsyncFixer02, and MA0042. MA0001, MA0074, and MA0011
 report culture and comparison defaults, replacing CA1304, CA1305, CA1307, CA1309, CA1310, and CA1311.
-VSTHRD002 reports synchronous waits as a suggestion, because most are deliberate sync bridges. The Visual Studio extension rules that depend on
-JoinableTaskFactory (VSTHRD001, VSTHRD004, VSTHRD010, VSTHRD011, VSTHRD012, VSTHRD102, VSTHRD106,
-VSTHRD108, VSTHRD109, VSTHRD112, VSTHRD113, and VSTHRD115) are off. VSTHRD010 alone cost 7% of
-analyzer time in a 434-project solution. The comment beside each `none` entry in
-`Headless.NET.Sdk.Analyzers.editorconfig` names the rule that replaces it. A consumer `.editorconfig`
-can re-enable any of them. While the guard-clause banned-symbol list is active, CA1510 through CA1513
-are off, because they recommend the helpers that the list bans.
+CA2025 and MA0100 complement each other on unawaited tasks inside `using` scopes, replacing
+AsyncFixer04. CA2259 reports `[ThreadStatic]` on instance fields, replacing VSTHRD116. VSTHRD002
+reports synchronous waits as a suggestion, because most are deliberate sync bridges. The Visual
+Studio extension rules that depend on JoinableTaskFactory (VSTHRD001, VSTHRD004, VSTHRD010,
+VSTHRD011, VSTHRD012, VSTHRD102, VSTHRD106, VSTHRD108, VSTHRD109, VSTHRD112, VSTHRD113, and
+VSTHRD115) are off, as are the legacy WebForms/MVC taint rules (CA3001–CA3012) and obsolete .NET
+Framework 4.x deserializer rules (CA2300–CA2322). CA2000 stays active as a warning in production
+projects and is off in test projects. The comment beside each `none` entry in
+`Headless.NET.Sdk.Analyzers.editorconfig` names the rule that replaces it or why it is off. A
+consumer `.editorconfig` can re-enable any of them. While the guard-clause banned-symbol list is
+active, CA1510 through CA1513 are off, because they recommend the helpers that the list bans.
 
 The SDK also ships `vs-threading.SyncMethodsToExcludeFromVSTHRD103.Headless.txt` for consumers that
 re-enable VSTHRD103. It stops VSTHRD103 from reporting synchronous calls that do no I/O and no
@@ -268,7 +261,7 @@ blocking wait inside async methods: EF Core `Add`/`AddRange` and `IDbContextFact
 `vs-threading.SyncMethodsToExcludeFromVSTHRD103*.txt` additional file, so a consumer adds its own
 exclusions in a separately named file. CA1849 has no exclusion mechanism.
 
-The SDK owns the versions of all nine implicit analyzer references. Central Package Management
+The SDK owns the versions of all six implicit analyzer references. Central Package Management
 consumers must not add `PackageVersion` entries for those analyzer IDs. SDK-form consumption rejects
 them as SDK-defined implicit references with NU1009; PackageReference consumption rejects conflicting
 central versions against the package family's exact dependency ranges.
@@ -338,7 +331,7 @@ the listed default; explicit values win unless the behavior is identified as man
 | `HeadlessCopyGitAttributesToSolutionDir` | master selector | Selects only `.gitattributes`. |
 | `HeadlessOverwriteConfigFiles` | `false` | Allows the explicit scaffold target to replace existing files. |
 
-The explicit target framework, nine analyzer packages, analyzer configuration, CI and AI-agent analyzer execution, CI warning gate,
+The explicit target framework, six analyzer packages, analyzer configuration, CI and AI-agent analyzer execution, CI warning gate,
 NuGet audit policy, and SDK-owned MTP extension
 versions are mandatory policy. Legacy analyzer/configuration opt-out names do not disable them.
 
