@@ -234,10 +234,6 @@ the SDK without depending on itself. The other five analyzer references and all 
 still apply.
 
 CSharpier owns formatting and layout; the SDK does not inject formatting analyzer packages.
-Non-gating `suggestion`, `silent`, and `hidden` diagnostics across built-in and injected analyzers
-are disabled (`severity = none`) so Roslyn skips running them during CLI and CI compiles while
-keeping all gating warning/error code-quality and code-style rules (`EnforceCodeStyleInBuild=true`)
-enforced.
 
 The bundled general, Newtonsoft.Json, and guard-clause banned-symbol lists are enabled by default. The guard-clause list bans the BCL throw helpers `ArgumentNullException.ThrowIfNull`, `ArgumentException.ThrowIfNullOrEmpty` and `ThrowIfNullOrWhiteSpace`, every `ArgumentOutOfRangeException.ThrowIf*`, and `ObjectDisposedException.ThrowIf`, and points to the `Headless.Checks` `Argument.*` and `Ensure.*` guards instead. Consumers can disable the complete banned-symbol policy with `DisableSupportBannedSymbols=true`, or disable any list independently through `IncludeDefaultBannedSymbols=false`, `BannedNewtonsoftJsonSymbols=false`, and `BannedGuardClauseSymbols=false`. The `Microsoft.CodeAnalysis.BannedApiAnalyzers` package remains part of the analyzer infrastructure.
 
@@ -246,7 +242,8 @@ broader trigger set or a code fix and sets the duplicates to `none`. Examples: C
 calls in async code, replacing VSTHRD103, AsyncFixer02, and MA0042. MA0001, MA0074, and MA0011
 report culture and comparison defaults, replacing CA1304, CA1305, CA1307, CA1309, CA1310, and CA1311.
 CA2025 and MA0100 complement each other on unawaited tasks inside `using` scopes, replacing
-AsyncFixer04. CA2259 reports `[ThreadStatic]` on instance fields, replacing VSTHRD116. The Visual
+AsyncFixer04. CA2259 reports `[ThreadStatic]` on instance fields, replacing VSTHRD116. VSTHRD002
+reports synchronous waits as a suggestion, because most are deliberate sync bridges. The Visual
 Studio extension rules that depend on JoinableTaskFactory (VSTHRD001, VSTHRD004, VSTHRD010,
 VSTHRD011, VSTHRD012, VSTHRD102, VSTHRD106, VSTHRD108, VSTHRD109, VSTHRD112, VSTHRD113, and
 VSTHRD115) are off, as are the legacy WebForms/MVC taint rules (CA3001–CA3012) and obsolete .NET

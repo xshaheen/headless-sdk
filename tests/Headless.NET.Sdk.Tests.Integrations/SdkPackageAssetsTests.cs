@@ -104,10 +104,9 @@ public sealed class SdkPackageAssetsTests(HeadlessSdkPackageFixture fixture) : S
         Assert.Contains("dotnet_diagnostic.CS8604.severity = none", testsEditorConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA1849.severity = none", testsEditorConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA2000.severity = none", testsEditorConfig, StringComparison.Ordinal);
-        Assert.Contains("dotnet_diagnostic.CA2213.severity = none", testsEditorConfig, StringComparison.Ordinal);
-        Assert.Contains("dotnet_diagnostic.IDE1006.severity = none", testsEditorConfig, StringComparison.Ordinal);
-        Assert.Contains("dotnet_diagnostic.VSTHRD100.severity = none", testsEditorConfig, StringComparison.Ordinal);
-        Assert.Contains("dotnet_diagnostic.ERP022.severity = none", testsEditorConfig, StringComparison.Ordinal);
+        Assert.Contains("dotnet_diagnostic.CA1861.severity = none", testsEditorConfig, StringComparison.Ordinal);
+        Assert.Contains("dotnet_diagnostic.CA1859.severity = none", testsEditorConfig, StringComparison.Ordinal);
+        Assert.Contains("dotnet_diagnostic.CA1720.severity = none", testsEditorConfig, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -146,12 +145,15 @@ public sealed class SdkPackageAssetsTests(HeadlessSdkPackageFixture fixture) : S
         var regularAnalyzerConfig = ReadPackageEntry(package, "configurations/Headless.NET.Sdk.Analyzers.editorconfig");
         var testAnalyzerConfig = ReadPackageEntry(package, "configurations/Headless.NET.Sdk.Tests.editorconfig");
 
-        Assert.Contains("dotnet_diagnostic.CA2227.severity = none", regularAnalyzerConfig, StringComparison.Ordinal);
+        Assert.Contains("dotnet_diagnostic.CA2227.severity = silent", regularAnalyzerConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA1716.severity = none", regularAnalyzerConfig, StringComparison.Ordinal);
-        Assert.Contains("dotnet_diagnostic.CA1045.severity = none", regularAnalyzerConfig, StringComparison.Ordinal);
+        Assert.Contains(
+            "dotnet_diagnostic.CA1045.severity = suggestion",
+            regularAnalyzerConfig,
+            StringComparison.Ordinal
+        );
         Assert.Contains("dotnet_diagnostic.CA2300.severity = none", regularAnalyzerConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA3001.severity = none", regularAnalyzerConfig, StringComparison.Ordinal);
-        Assert.Contains("dotnet_diagnostic.IDE0008.severity = none", regularAnalyzerConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.VSTHRD116.severity = none", regularAnalyzerConfig, StringComparison.Ordinal);
         Assert.Contains(
             "dotnet_diagnostic.AsyncFixer04.severity = none",
@@ -160,8 +162,10 @@ public sealed class SdkPackageAssetsTests(HeadlessSdkPackageFixture fixture) : S
         );
         Assert.Contains("MA0002.report_only_non_ordinal = true", regularAnalyzerConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.MA0002.severity = warning", regularAnalyzerConfig, StringComparison.Ordinal);
+        Assert.Contains("dotnet_diagnostic.CA1028.severity = none", testAnalyzerConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA2000.severity = none", testAnalyzerConfig, StringComparison.Ordinal);
         Assert.Contains("dotnet_diagnostic.CA2201.severity = none", testAnalyzerConfig, StringComparison.Ordinal);
+        Assert.Contains("dotnet_diagnostic.CA2227.severity = none", testAnalyzerConfig, StringComparison.Ordinal);
 
         var testTargets = ReadPackageEntry(package, "build/SupportTestProjects.targets");
         var testTargetsDocument = XDocument.Parse(testTargets);

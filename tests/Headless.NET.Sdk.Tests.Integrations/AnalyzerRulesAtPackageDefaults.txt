@@ -4,72 +4,145 @@
 # deciding whether the default severity is right for the SDK baseline.
 # Format: one rule ID per line; '#' starts a comment.
 #
-# Baseline reviewed 2026-12-16 with: Meziantou.Analyzer 3.0.346,
+# Baseline reviewed 2026-12-15 with: Meziantou.Analyzer 3.0.346,
 # Microsoft.CodeAnalysis.BannedApiAnalyzers 5.6.0, AsyncFixer 2.1.0,
 # Microsoft.VisualStudio.Threading.Analyzers 18.12.1, SmartAnalyzers.MultithreadingAnalyzer
-# 1.1.31, ErrorProne.NET.CoreAnalyzers 0.1.2.
+# 1.1.31, Roslynator.Analyzers 5.0.1, Roslynator.Formatting.Analyzers 5.0.1,
+# ReflectionAnalyzers 0.3.1,
+# ErrorProne.NET.CoreAnalyzers 0.1.2.
 
 
 # --- AsyncFixer ---
-AsyncFixer06
 
 # --- ErrorProne.NET.CoreAnalyzers ---
-EPC11
-EPC12
-EPC13
-EPC16
-ERP022
 
 # --- Meziantou.Analyzer ---
+
+# --- SmartAnalyzers.MultithreadingAnalyzer ---
+
+# --- Roslynator.Analyzers ---
+
+# --- Roslynator.Formatting.Analyzers ---
+
+# --- ReflectionAnalyzers ---
+
+# --- Microsoft.CodeAnalysis.BannedApiAnalyzers ---
+
+# --- Microsoft.VisualStudio.Threading.Analyzers ---
+AsyncFixer06
+EPC11
+EPC11WithoutSuggestion
+EPC12
+EPC12WithoutSuggestion
+EPC14
+EPC14WithoutSuggestion
+EPC15
+EPC15WithoutSuggestion
+EPC16
+ERP021
+MA0005
+MA0007
 MA0008
+MA0010
+MA0013
+MA0014
 MA0017
 MA0019
+MA0020
 MA0023
+MA0027
+MA0028
+MA0029
 MA0030
+MA0031
+MA0033
 MA0035
+MA0036
+MA0043
+MA0044
 MA0046
 MA0049
+MA0050
+MA0052
+MA0053
 MA0054
 MA0055
 MA0056
+MA0057
+MA0058
+MA0059
 MA0060
 MA0061
+MA0062
+MA0063
+MA0064
 MA0065
 MA0066
+MA0067
 MA0068
+MA0069
+MA0070
+MA0071
+MA0072
+MA0073
 MA0074
+MA0075
 MA0077
+MA0078
 MA0081
+MA0082
 MA0083
 MA0084
 MA0085
+MA0086
 MA0087
 MA0088
+MA0089
+MA0090
 MA0091
 MA0092
 MA0093
 MA0094
+MA0095
+MA0098
 MA0099
 MA0100
+MA0101
+MA0102
 MA0103
 MA0104
+MA0105
+MA0106
 MA0107
+MA0108
 MA0109
+MA0110
+MA0111
 MA0112
+MA0113
+MA0114
 MA0115
 MA0116
 MA0117
 MA0118
 MA0119
+MA0120
 MA0121
+MA0122
 MA0123
 MA0124
 MA0125
 MA0126
+MA0127
+MA0128
+MA0129
 MA0130
+MA0131
 MA0132
+MA0133
 MA0134
 MA0135
+MA0136
 MA0137
 MA0138
 MA0139
@@ -80,15 +153,20 @@ MA0143
 MA0144
 MA0145
 MA0146
+MA0147
 MA0148
 MA0149
 MA0150
 MA0151
+MA0152
 MA0153
+MA0154
 MA0155
 MA0156
 MA0157
 MA0158
+MA0159
+MA0160
 MA0161
 MA0162
 MA0163
@@ -99,22 +177,38 @@ MA0169
 MA0170
 MA0171
 MA0172
+MA0173
 MA0174
 MA0175
 MA0177
+MA0178
+MA0179
 MA0180
 MA0181
 MA0183
+MA0184
+MA0185
 MA0186
 MA0187
+MA0188
+MA0189
+MA0190
 MA0191
+MA0192
+MA0193
+MA0194
 MA0195
 MA0196
+MA0197
 MA0198
 MA0199
+MA0200
 MA0201
 MA0202
 MA0203
+MA0204
+MA0205
+MA0206
 MA0207
 MA0208
 MA0209
@@ -123,8 +217,10 @@ MA0211
 MA0213
 MA0214
 MA0215
-MA0216 # disabled by default upstream; closed-type simplification remains opt-in
+MA0216 # informational C# closed-type simplification; accept the upstream default
 MA0217 # disabled by default upstream; static-lambda enforcement remains opt-in
+MA0218 # informational empty XML-doc language attribute; accept the upstream default
+MA0219 # hidden upstream; XML-doc language annotation remains opt-in
 MA0220 # warn when an invalid configured regex would otherwise be ignored
 MA0221 # disabled by default upstream; TryGetValue nullability annotation remains opt-in
 MA0222 # disabled by default upstream; System.Text.Json strictness is an application choice
@@ -147,11 +243,13 @@ MA0238 # disabled by default upstream; EventSource authoring rules remain opt-in
 MA0239 # disabled by default upstream; sealed-type typeof hint remains opt-in
 MA0240 # warns only when a consumer configures banned syntax, so the default is inert
 MA0241 # surfaces an invalid consumer banned-syntax entry instead of ignoring it
+MA0242 # informational ConcurrentDictionary value-factory hint; accept the upstream default
 MA0243 # disabled by default upstream; it flags literal tabs, so invisible-character escapes remain opt-in
 MA0244 # warning by default upstream; a constant float-to-decimal conversion changes value under the .NET 11 SDK
 MA0245 # disabled by default upstream; non-constant float-to-decimal conversions are a review aid, not a defect
-
-# --- SmartAnalyzers.MultithreadingAnalyzer ---
+MT1000
+MT1001
+MT1002
 MT1003
 MT1004
 MT1010
@@ -160,8 +258,20 @@ MT1013
 MT1014
 MT1015
 MT1016
-
-# --- Microsoft.CodeAnalysis.BannedApiAnalyzers ---
 RS0030
 RS0031
 RS0035
+VSTHRD001
+VSTHRD004
+VSTHRD010
+VSTHRD011
+VSTHRD012
+VSTHRD102
+VSTHRD104
+VSTHRD105
+VSTHRD106
+VSTHRD108
+VSTHRD109
+VSTHRD112
+VSTHRD113
+VSTHRD115
