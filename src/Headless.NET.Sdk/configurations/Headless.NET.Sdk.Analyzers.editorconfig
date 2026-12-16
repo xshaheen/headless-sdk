@@ -328,6 +328,8 @@ dotnet_diagnostic.RCS1160.severity = none
 dotnet_diagnostic.RCS1163.severity = none
 # RCS1169: duplicate of IDE0044
 dotnet_diagnostic.RCS1169.severity = none
+# RCS1170: EF Core, serializers and the Headless save pipeline write private setters through reflection or the EF entry, never a call the compiler sees, so it flags every mapped property
+dotnet_diagnostic.RCS1170.severity = none
 # RCS1186: contradicts SYSLIB1045: recommends a cached Regex instance over the source generator
 dotnet_diagnostic.RCS1186.severity = none
 # RCS1187: duplicate of CA1802
