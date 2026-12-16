@@ -80,7 +80,7 @@
     the required analyzers.
   -->
   <ItemGroup Condition="'$(IsBuildTaskProject)' != 'true'">
-    <PackageReference Remove="Meziantou.Analyzer;Microsoft.CodeAnalysis.BannedApiAnalyzers;AsyncFixer;Microsoft.VisualStudio.Threading.Analyzers;SmartAnalyzers.MultithreadingAnalyzer;Roslynator.Analyzers;Roslynator.Formatting.Analyzers;ReflectionAnalyzers;ErrorProne.NET.CoreAnalyzers" />
+    <PackageReference Remove="Meziantou.Analyzer;Microsoft.CodeAnalysis.BannedApiAnalyzers;AsyncFixer;Microsoft.VisualStudio.Threading.Analyzers;SmartAnalyzers.MultithreadingAnalyzer;ErrorProne.NET.CoreAnalyzers" />
     <PackageReference
       Include="Meziantou.Analyzer"
       Condition="'$(PackageId)' != 'Meziantou.Analyzer'"
@@ -117,30 +117,6 @@
     <PackageReference
       Include="SmartAnalyzers.MultithreadingAnalyzer"
       Version="$(_HeadlessMultithreadingAnalyzerVersion)"
-      IsImplicitlyDefined="true"
-      PrivateAssets="all"
-      IncludeAssets="runtime; build; native; contentfiles; analyzers"
-      ExcludeAssets=""
-    />
-    <PackageReference
-      Include="Roslynator.Analyzers"
-      Version="$(_HeadlessRoslynatorAnalyzersVersion)"
-      IsImplicitlyDefined="true"
-      PrivateAssets="all"
-      IncludeAssets="runtime; build; native; contentfiles; analyzers"
-      ExcludeAssets=""
-    />
-    <PackageReference
-      Include="Roslynator.Formatting.Analyzers"
-      Version="$(_HeadlessRoslynatorFormattingAnalyzersVersion)"
-      IsImplicitlyDefined="true"
-      PrivateAssets="all"
-      IncludeAssets="runtime; build; native; contentfiles; analyzers"
-      ExcludeAssets=""
-    />
-    <PackageReference
-      Include="ReflectionAnalyzers"
-      Version="$(_HeadlessReflectionAnalyzersVersion)"
       IsImplicitlyDefined="true"
       PrivateAssets="all"
       IncludeAssets="runtime; build; native; contentfiles; analyzers"

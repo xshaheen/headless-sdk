@@ -294,34 +294,34 @@ resharper_short_lived_http_client_highlighting = none
 # AnalysisMode=All enables every CA rule as a warning; entries change that default.
 ############################################################
 
-# CA1000: Do not declare static members on generic types
-dotnet_diagnostic.CA1000.severity = suggestion
+# CA1000: Do not declare static members on generic types (non-gating design preference)
+dotnet_diagnostic.CA1000.severity = none
 # CA1002: Do not expose generic lists (performance preference)
 dotnet_diagnostic.CA1002.severity = none
-# CA1008: Enums should have zero value
-dotnet_diagnostic.CA1008.severity = suggestion
+# CA1008: Enums should have zero value (non-gating design preference)
+dotnet_diagnostic.CA1008.severity = none
 # CA1012: duplicate of MA0017, which also covers internal constructors
 dotnet_diagnostic.CA1012.severity = none
-# CA1019: Define accessors for attribute arguments
-dotnet_diagnostic.CA1019.severity = suggestion
-# CA1024: Use properties where appropriate
-dotnet_diagnostic.CA1024.severity = suggestion
+# CA1019: Define accessors for attribute arguments (non-gating design preference)
+dotnet_diagnostic.CA1019.severity = none
+# CA1024: Use properties where appropriate (non-gating design preference)
+dotnet_diagnostic.CA1024.severity = none
 # CA1027: Mark enums with FlagsAttribute
 dotnet_diagnostic.CA1027.severity = none
-# CA1028: Enum Storage should be Int32
-dotnet_diagnostic.CA1028.severity = suggestion
+# CA1028: Enum Storage should be Int32 (non-gating design preference)
+dotnet_diagnostic.CA1028.severity = none
 # CA1031: Do not catch general exception types
 dotnet_diagnostic.CA1031.severity = none
-# CA1032/RCS1194: Implement standard exception constructors
+# CA1032: Implement standard exception constructors
 dotnet_diagnostic.CA1032.severity = none
 # CA1034: Nested types should not be visible
 dotnet_diagnostic.CA1034.severity = none
-# CA1036: A class that implements IComparable<T> or IComparable should override comparison operators
-dotnet_diagnostic.CA1036.severity = suggestion
+# CA1036: A class that implements IComparable<T> or IComparable should override comparison operators (non-gating)
+dotnet_diagnostic.CA1036.severity = none
 # CA1040: Avoid empty interfaces
 dotnet_diagnostic.CA1040.severity = none
-# CA1045: Do not pass types by reference
-dotnet_diagnostic.CA1045.severity = suggestion
+# CA1045: Do not pass types by reference (non-gating design preference)
+dotnet_diagnostic.CA1045.severity = none
 # CA1050: duplicate of MA0047, which also reports internal types outside a namespace
 dotnet_diagnostic.CA1050.severity = none
 # CA1054/CA1055/CA1056/CA2234: URI values should be System.Uri instead of strings
@@ -331,8 +331,8 @@ dotnet_diagnostic.CA1056.severity = none
 dotnet_diagnostic.CA2234.severity = none
 # CA1062: Validate arguments of public methods
 dotnet_diagnostic.CA1062.severity = none
-# CA1303: Do not pass literals as localized parameters
-dotnet_diagnostic.CA1303.severity = suggestion
+# CA1303: Do not pass literals as localized parameters (non-gating preference)
+dotnet_diagnostic.CA1303.severity = none
 # CA1304: Specify CultureInfo (duplicate of MA0011, which has a code fix)
 dotnet_diagnostic.CA1304.severity = none
 # CA1305: Specify IFormatProvider (duplicate of MA0011, which has a code fix)
@@ -345,7 +345,6 @@ dotnet_diagnostic.CA1308.severity = none
 dotnet_diagnostic.CA1309.severity = none
 # CA1310: Specify StringComparison for correctness (duplicate of MA0074, which has a code fix)
 dotnet_diagnostic.CA1310.severity = none
-#
 # CA1311: duplicate of MA0011 which has a code fix
 dotnet_diagnostic.CA1311.severity = none
 # CA1508: Avoid dead conditional code
@@ -358,30 +357,30 @@ dotnet_diagnostic.CA1515.severity = none
 dotnet_diagnostic.CA1711.severity = none
 # CA1716: Identifiers should not match keywords
 dotnet_diagnostic.CA1716.severity = none
-# CA1720: Identifiers should not contain type names
-dotnet_diagnostic.CA1720.severity = suggestion
+# CA1720: Identifiers should not contain type names (non-gating preference)
+dotnet_diagnostic.CA1720.severity = none
 # CA1724: Type names should not match namespaces
 dotnet_diagnostic.CA1724.severity = none
-# CA1725: Parameter names should match base declaration
-dotnet_diagnostic.CA1725.severity = suggestion
-# CA1805: Do not initialize unnecessarily.
-dotnet_diagnostic.CA1805.severity = suggestion
+# CA1725: Parameter names should match base declaration (non-gating preference)
+dotnet_diagnostic.CA1725.severity = none
+# CA1805: Do not initialize unnecessarily (non-gating preference)
+dotnet_diagnostic.CA1805.severity = none
 # CA1812: Avoid uninstantiated internal classes (DI-resolved types are invisible to the analyzer)
 dotnet_diagnostic.CA1812.severity = none
 # CA1819: Properties should not return arrays (performance preference)
 dotnet_diagnostic.CA1819.severity = none
-# CA1823: Avoid unused private fields
-dotnet_diagnostic.CA1823.severity = suggestion
+# CA1823: Avoid unused private fields (non-gating preference)
+dotnet_diagnostic.CA1823.severity = none
 # CA1831|CA1832|CA1833: Use AsSpan or AsMemory instead of Range-based indexers when appropriate
 dotnet_diagnostic.CA1831.severity = warning
-# CA1848: Use the LoggerMessage delegates
-dotnet_diagnostic.CA1848.severity = silent
-# CA1851: Possible multiple enumerations of 'IEnumerable' collection
-dotnet_diagnostic.CA1851.severity = suggestion
-# CA1859: Use concrete types when possible for improved performance
-dotnet_diagnostic.CA1859.severity = suggestion
-# CA1861: Avoid constant arrays as arguments
-dotnet_diagnostic.CA1861.severity = suggestion
+# CA1848: Use the LoggerMessage delegates (non-gating performance hint)
+dotnet_diagnostic.CA1848.severity = none
+# CA1851: Possible multiple enumerations of 'IEnumerable' collection (non-gating hint)
+dotnet_diagnostic.CA1851.severity = none
+# CA1859: Use concrete types when possible for improved performance (non-gating hint)
+dotnet_diagnostic.CA1859.severity = none
+# CA1861: Avoid constant arrays as arguments (non-gating hint)
+dotnet_diagnostic.CA1861.severity = none
 # CA1863: Use 'CompositeFormat' — flags localized .resx format strings where caching a static
 # CompositeFormat pins the first request's CurrentUICulture; static format strings in modern C#
 # use interpolated strings instead.
@@ -396,23 +395,76 @@ dotnet_diagnostic.CA2007.severity = none
 dotnet_diagnostic.CA2208.severity = none
 # CA2214: duplicate of MA0056, which also covers virtual properties and inherited members
 dotnet_diagnostic.CA2214.severity = none
-# CA2227: Collection properties should be read only
-dotnet_diagnostic.CA2227.severity = silent
+# CA2227: Collection properties should be read only (non-gating design preference)
+dotnet_diagnostic.CA2227.severity = none
+# CA2300/CA2301/CA2302/CA2305/CA2310/CA2311/CA2312/CA2315/CA2321/CA2322: obsolete .NET Framework
+# deserializers (BinaryFormatter, LosFormatter, NetDataContractSerializer, ObjectStateFormatter,
+# JavaScriptSerializer) removed or absent on modern .NET; running their dataflow analyzers on
+# every compile adds overhead without protecting modern consumers.
+dotnet_diagnostic.CA2300.severity = none
+dotnet_diagnostic.CA2301.severity = none
+dotnet_diagnostic.CA2302.severity = none
+dotnet_diagnostic.CA2305.severity = none
+dotnet_diagnostic.CA2310.severity = none
+dotnet_diagnostic.CA2311.severity = none
+dotnet_diagnostic.CA2312.severity = none
+dotnet_diagnostic.CA2315.severity = none
+dotnet_diagnostic.CA2321.severity = none
+dotnet_diagnostic.CA2322.severity = none
+# CA3001-CA3012: legacy WebForms/MVC interprocedural taint-analysis suite disabled by default in
+# .NET Recommended mode; heavy dataflow cost across every compile with negligible modern coverage.
+# Keep CA2100 and the CA53xx/CA54xx security rules active.
+dotnet_diagnostic.CA3001.severity = none
+dotnet_diagnostic.CA3002.severity = none
+dotnet_diagnostic.CA3003.severity = none
+dotnet_diagnostic.CA3004.severity = none
+dotnet_diagnostic.CA3005.severity = none
+dotnet_diagnostic.CA3006.severity = none
+dotnet_diagnostic.CA3007.severity = none
+dotnet_diagnostic.CA3008.severity = none
+dotnet_diagnostic.CA3009.severity = none
+dotnet_diagnostic.CA3010.severity = none
+dotnet_diagnostic.CA3011.severity = none
+dotnet_diagnostic.CA3012.severity = none
 # CA5359: keeps the error severity of the disabled MA0039
 dotnet_diagnostic.CA5359.severity = error
-# CA5394: Do not use insecure randomness
-dotnet_diagnostic.CA5394.severity = suggestion
+# CA5394: Do not use insecure randomness (non-gating hint)
+dotnet_diagnostic.CA5394.severity = none
 
 ############################################################
 # .NET code style (IDE)
 # Most IDE rules take their severity from the code-style options further down.
+# Non-gating analyzers are explicitly disabled so Roslyn skips running them on builds while
+# keeping gating :warning style rules and IDE1006 enforced in CI and AI-agent builds.
 ############################################################
 
+# IDE0005: Remove unnecessary using directives (non-gating by default; costly semantic pass)
+dotnet_diagnostic.IDE0005.severity = none
+# IDE0007/IDE0008: var vs explicit type (previously silent; disabling skips the analyzer pass)
+dotnet_diagnostic.IDE0007.severity = none
+dotnet_diagnostic.IDE0008.severity = none
 # IDE0010/IDE0072: Add missing cases to switch statement/expression
 dotnet_diagnostic.IDE0010.severity = none
 dotnet_diagnostic.IDE0072.severity = none
-# IDE0055: Fix formatting (we use CSharpier)
+# IDE0021-IDE0027/IDE0061: Expression-bodied member preferences (all non-gating; disabling skips the analyzer)
+dotnet_diagnostic.IDE0021.severity = none
+dotnet_diagnostic.IDE0022.severity = none
+dotnet_diagnostic.IDE0023.severity = none
+dotnet_diagnostic.IDE0024.severity = none
+dotnet_diagnostic.IDE0025.severity = none
+dotnet_diagnostic.IDE0026.severity = none
+dotnet_diagnostic.IDE0027.severity = none
+dotnet_diagnostic.IDE0061.severity = none
+# IDE0055: Fix formatting (CSharpier owns formatting)
 dotnet_diagnostic.IDE0055.severity = none
+# IDE0058/IDE0059/IDE0060: Unused expression values and parameters (all non-gating)
+dotnet_diagnostic.IDE0058.severity = none
+dotnet_diagnostic.IDE0059.severity = none
+dotnet_diagnostic.IDE0060.severity = none
+# IDE0079: Remove unnecessary suppression (non-gating)
+dotnet_diagnostic.IDE0079.severity = none
+# IDE0130: Namespace does not match folder structure (non-gating preference)
+dotnet_diagnostic.IDE0130.severity = none
 # IDE0330: duplicate of MA0158
 dotnet_diagnostic.IDE0330.severity = none
 
@@ -425,12 +477,14 @@ dotnet_diagnostic.MA0001.severity = warning
 # MA0002: IEqualityComparer<string> or IComparer<string> is missing
 dotnet_diagnostic.MA0002.severity = warning
 MA0002.report_only_non_ordinal = true
-# RCS1090/MA0004/VSTHRD111: Use .ConfigureAwait — CA2007 is the single source of truth
+# MA0003: Add parameter name to improve readability (non-gating info default)
+dotnet_diagnostic.MA0003.severity = none
+# MA0004/VSTHRD111: Use .ConfigureAwait — CA2007 is the single source of truth
 dotnet_diagnostic.MA0004.severity = none
 # MA0005: duplicate of CA1825
 dotnet_diagnostic.MA0005.severity = none
-# MA0006: Use String.Equals instead of equality operator
-dotnet_diagnostic.MA0006.severity = suggestion
+# MA0006: Use String.Equals instead of equality operator (non-gating preference)
+dotnet_diagnostic.MA0006.severity = none
 # MA0007: conflicts with CSharpier trailing-comma formatting
 dotnet_diagnostic.MA0007.severity = none
 # MA0009: Add regex evaluation timeout
@@ -454,26 +508,30 @@ dotnet_diagnostic.MA0018.severity = none
 dotnet_diagnostic.MA0038.severity = none
 dotnet_diagnostic.MA0041.severity = none
 dotnet_diagnostic.MA0097.severity = none
+# MA0020: Use direct methods instead of LINQ methods (non-gating info default)
+dotnet_diagnostic.MA0020.severity = none
 # MA0021: Use StringComparer.GetHashCode instead of string.GetHashCode
 dotnet_diagnostic.MA0021.severity = warning
 # MA0022: Return Task.FromResult instead of returning null
 dotnet_diagnostic.MA0022.severity = warning
 # MA0024: Use an explicit StringComparer when possible
 dotnet_diagnostic.MA0024.severity = warning
-# MA0025: Implement the functionality (or raise NotSupportedException)
-# A suggestion, not a warning: deliberate NotImplementedException placeholders, such as tests that
-# exercise exception mapping, must not fail a build.
-dotnet_diagnostic.MA0025.severity = suggestion
-# MA0026: TO-DO comment
-dotnet_diagnostic.MA0026.severity = suggestion
+# MA0025: Implement the functionality (non-gating; deliberate NotImplementedException placeholders)
+dotnet_diagnostic.MA0025.severity = none
+# MA0026: TO-DO comment (non-gating hint)
+dotnet_diagnostic.MA0026.severity = none
 # MA0027: duplicate of CA2200
 dotnet_diagnostic.MA0027.severity = none
-# MA0029: duplicate of RCS1077
+# MA0028: Optimize StringBuilder usage (non-gating info default)
+dotnet_diagnostic.MA0028.severity = none
+# MA0029: Combine LINQ methods (non-gating info default)
 dotnet_diagnostic.MA0029.severity = none
+# MA0031: Optimize Enumerable.Count() usage (non-gating info default)
+dotnet_diagnostic.MA0031.severity = none
 # MA0040: duplicate of CA2016 (forward the CancellationToken). MA0032 also reports overloads
 # when no token is in scope, which is noisy. MA0079/MA0080 cover IAsyncEnumerable.
-dotnet_diagnostic.MA0040.severity = none
 dotnet_diagnostic.MA0032.severity = none
+dotnet_diagnostic.MA0040.severity = none
 # MA0033: duplicate of CA2259
 dotnet_diagnostic.MA0033.severity = none
 # MA0036: duplicate of CA1052
@@ -486,37 +544,50 @@ dotnet_diagnostic.MA0039.severity = none
 dotnet_diagnostic.MA0042.severity = none
 # MA0043: duplicate of CA1507
 dotnet_diagnostic.MA0043.severity = none
-# MA0044: duplicate of RCS1097
+# MA0044: Remove useless ToString call (non-gating info default)
 dotnet_diagnostic.MA0044.severity = none
 # MA0045: Do not use blocking calls, even when the calling method must become async
-# Advice for migrating sync code to async, not a defect. VSTHRD002 already reports synchronous
-# task waits, and in measured consumers this was the most-suppressed analyzer rule.
+# Advice for migrating sync code to async, not a defect. In measured consumers this was one of
+# the most-suppressed analyzer rules.
 dotnet_diagnostic.MA0045.severity = none
 # MA0047: Declare types in namespaces
 dotnet_diagnostic.MA0047.severity = warning
 # MA0048: File name must match type name (multiple types per file are allowed)
 dotnet_diagnostic.MA0048.severity = none
+# MA0050: Validate arguments correctly in iterator methods (non-gating info default)
+dotnet_diagnostic.MA0050.severity = none
 # MA0051: Method is too long
 dotnet_diagnostic.MA0051.severity = none
+# MA0052: Replace constant Enum.ToString with nameof (non-gating info default)
+dotnet_diagnostic.MA0052.severity = none
 # MA0053: duplicate of CA1852 (the enforced sealing rule)
 dotnet_diagnostic.MA0053.severity = none
-# MA0057: duplicate of CA1710
+# MA0057/MA0058/MA0059: duplicates of CA1710
 dotnet_diagnostic.MA0057.severity = none
-# MA0058: duplicate of CA1710
 dotnet_diagnostic.MA0058.severity = none
-# MA0059: duplicate of CA1710
 dotnet_diagnostic.MA0059.severity = none
 # MA0062: duplicate of CA2217
 dotnet_diagnostic.MA0062.severity = none
+# MA0063: Use Where before OrderBy (non-gating info default)
+dotnet_diagnostic.MA0063.severity = none
 # MA0064: keeps the error severity of the disabled MT1000
 dotnet_diagnostic.MA0064.severity = error
+# MA0067: Use Guid.Empty (non-gating info default)
+dotnet_diagnostic.MA0067.severity = none
 # MA0069: duplicate of CA2211
 dotnet_diagnostic.MA0069.severity = none
 # MA0070: duplicate of CA1041
 dotnet_diagnostic.MA0070.severity = none
+# MA0071: Avoid using redundant else (non-gating info default)
+dotnet_diagnostic.MA0071.severity = none
 # MA0072: duplicate of CA2219
 dotnet_diagnostic.MA0072.severity = none
-# MA0078: duplicate of RCS1077
+# MA0073: Avoid comparison with bool constant (non-gating info default)
+dotnet_diagnostic.MA0073.severity = none
+# MA0075/MA0076: Implicit culture-sensitive ToString (non-gating info defaults)
+dotnet_diagnostic.MA0075.severity = none
+dotnet_diagnostic.MA0076.severity = none
+# MA0078: Use 'Cast' instead of 'Select' to cast (non-gating info default)
 dotnet_diagnostic.MA0078.severity = none
 # MA0079: Forward the CancellationToken using .WithCancellation()
 dotnet_diagnostic.MA0079.severity = warning
@@ -526,147 +597,100 @@ dotnet_diagnostic.MA0080.severity = warning
 dotnet_diagnostic.MA0082.severity = none
 # MA0086: duplicate of CA1065
 dotnet_diagnostic.MA0086.severity = none
-# MA0090: duplicate of RCS1259
+# MA0089: Optimize string method usage (non-gating info default)
+dotnet_diagnostic.MA0089.severity = none
+# MA0090: Remove empty else/finally block (non-gating info default)
 dotnet_diagnostic.MA0090.severity = none
 # MA0095: duplicate of CA1067
 dotnet_diagnostic.MA0095.severity = none
-# MA0098: duplicate of RCS1246
+# MA0098: Use indexer instead of LINQ methods (non-gating info default)
 dotnet_diagnostic.MA0098.severity = none
+# MA0101/MA0136: Implicit end-of-line character in string/raw string literals (non-gating hidden defaults)
+dotnet_diagnostic.MA0101.severity = none
+dotnet_diagnostic.MA0136.severity = none
+# MA0102: Make member readonly (non-gating info default)
+dotnet_diagnostic.MA0102.severity = none
+# MA0105/MA0106: Lambda closure hints (non-gating info defaults)
+dotnet_diagnostic.MA0105.severity = none
+dotnet_diagnostic.MA0106.severity = none
+# MA0108: Remove redundant argument value (non-gating info default)
+dotnet_diagnostic.MA0108.severity = none
 # MA0110: duplicate of SYSLIB1045 (Regex source generator)
 dotnet_diagnostic.MA0110.severity = none
+# MA0111: Use string.Create instead of FormattableString (non-gating info default)
+dotnet_diagnostic.MA0111.severity = none
+# MA0113/MA0114: Use DateTime/DateTimeOffset.UnixEpoch (non-gating info defaults)
+dotnet_diagnostic.MA0113.severity = none
+dotnet_diagnostic.MA0114.severity = none
+# MA0120: Use InvokeVoidAsync when return value is unused (non-gating info default)
+dotnet_diagnostic.MA0120.severity = none
+# MA0122: SupplyParameterFromQuery only valid on routable components (non-gating info default)
+dotnet_diagnostic.MA0122.severity = none
+# MA0127: Use String.Equals instead of is pattern (non-gating hidden default)
+dotnet_diagnostic.MA0127.severity = none
+# MA0128: Use 'is' operator instead of SequenceEqual (non-gating info default)
+dotnet_diagnostic.MA0128.severity = none
 # MA0129: duplicate of VSTHRD107
 dotnet_diagnostic.MA0129.severity = none
 # MA0131: duplicate of CA2264
 dotnet_diagnostic.MA0131.severity = none
+# MA0133: Use DateTimeOffset instead of implicit conversion (non-gating info default)
+dotnet_diagnostic.MA0133.severity = none
 # MA0147: duplicate of VSTHRD100/VSTHRD101
 dotnet_diagnostic.MA0147.severity = none
+# MA0152: Use Unwrap instead of using await twice (non-gating info default)
+dotnet_diagnostic.MA0152.severity = none
+# MA0154: Use langword in XML comment (non-gating info default)
+dotnet_diagnostic.MA0154.severity = none
+# MA0159: Use 'Order' instead of 'OrderBy' (non-gating info default)
+dotnet_diagnostic.MA0159.severity = none
+# MA0160: Use ContainsKey instead of TryGetValue (non-gating info default)
+dotnet_diagnostic.MA0160.severity = none
+# MA0166: Forward the TimeProvider to methods that take one (non-gating info default)
+dotnet_diagnostic.MA0166.severity = none
+# MA0173: Use LazyInitializer.EnsureInitialized (non-gating info default)
+dotnet_diagnostic.MA0173.severity = none
+# MA0176: Optimize Guid creation (non-gating info default)
+dotnet_diagnostic.MA0176.severity = none
+# MA0178: Use TimeSpan.Zero (non-gating info default)
+dotnet_diagnostic.MA0178.severity = none
+# MA0179: Use Attribute.IsDefined instead of GetCustomAttribute(s) (non-gating info default)
+dotnet_diagnostic.MA0179.severity = none
 # MA0182: Internal type apparently never used
 # Internal types resolved only through DI or used across InternalsVisibleTo seams look unused to
 # the analyzer, so it reports false positives in most service code.
 dotnet_diagnostic.MA0182.severity = none
-# MA0184: duplicate of RCS1214
+# MA0184: Do not use interpolated string without parameters (non-gating hidden default)
 dotnet_diagnostic.MA0184.severity = none
-
-############################################################
-# Roslynator.Analyzers (RCS1xxx)
-############################################################
-
-# RCS1015: duplicate of CA1507
-dotnet_diagnostic.RCS1015.severity = none
-# RCS1021: Convert lambda expression body to expression-body (duplicate of IDE0053)
-dotnet_diagnostic.RCS1021.severity = none
-# RCS1032: duplicate of IDE0047
-dotnet_diagnostic.RCS1032.severity = none
-# RCS1033: duplicate of MA0073
-dotnet_diagnostic.RCS1033.severity = none
-# RCS1037: CSharpier owns indentation and trailing whitespace
-dotnet_diagnostic.RCS1037.severity = none
-# RCS1043: duplicate of MA0204
-dotnet_diagnostic.RCS1043.severity = none
-# RCS1044: duplicate of CA2200
-dotnet_diagnostic.RCS1044.severity = none
-# RCS1046/VSTHRD200: Asynchronous method name should end with 'Async'
-dotnet_diagnostic.RCS1046.severity = none
-# RCS1049: duplicate of MA0073
-dotnet_diagnostic.RCS1049.severity = none
-# RCS1058: duplicate of IDE0054
-dotnet_diagnostic.RCS1058.severity = none
-# RCS1059: duplicate of MA0064/CA2002
-dotnet_diagnostic.RCS1059.severity = none
-# RCS1075: duplicate of ERP022, which reports every unobserving catch-all
-dotnet_diagnostic.RCS1075.severity = none
-# RCS1084: duplicate of IDE0029
-dotnet_diagnostic.RCS1084.severity = none
-# RCS1085: duplicate of IDE0032
-dotnet_diagnostic.RCS1085.severity = none
-# RCS1090/MA0004/VSTHRD111: Use .ConfigureAwait — CA2007 is the single source of truth
-dotnet_diagnostic.RCS1090.severity = none
-# RCS1102: duplicate of CA1052
-dotnet_diagnostic.RCS1102.severity = none
-# RCS1104: duplicate of IDE0075
-dotnet_diagnostic.RCS1104.severity = none
-# RCS1110: duplicate of MA0047
-dotnet_diagnostic.RCS1110.severity = none
-# RCS1129: duplicate of CA1805
-dotnet_diagnostic.RCS1129.severity = none
-# RCS1155: duplicate of CA1862
-dotnet_diagnostic.RCS1155.severity = none
-# RCS1156: duplicate of CA1820
-dotnet_diagnostic.RCS1156.severity = none
-# RCS1158: duplicate of CA1000
-dotnet_diagnostic.RCS1158.severity = none
-# RCS1159: duplicate of CA1003
-dotnet_diagnostic.RCS1159.severity = none
-# RCS1160: duplicate of MA0017, which also covers internal constructors
-dotnet_diagnostic.RCS1160.severity = none
-# RCS1163: Unused parameter (deprecated - use dotnet_code_quality_unused_parameters, IDE0060)
-dotnet_diagnostic.RCS1163.severity = none
-# RCS1169: duplicate of IDE0044
-dotnet_diagnostic.RCS1169.severity = none
-# RCS1170: EF Core, serializers and the Headless save pipeline write private setters through reflection or the EF entry, never a call the compiler sees, so it flags every mapped property
-dotnet_diagnostic.RCS1170.severity = none
-# RCS1186: contradicts SYSLIB1045: recommends a cached Regex instance over the source generator
-dotnet_diagnostic.RCS1186.severity = none
-# RCS1187: duplicate of CA1802
-dotnet_diagnostic.RCS1187.severity = none
-# RCS1193: duplicate of MA0081
-dotnet_diagnostic.RCS1193.severity = none
-# CA1032/RCS1194: Implement standard exception constructors
-dotnet_diagnostic.RCS1194.severity = none
-# RCS1195: duplicate of MA0205
-dotnet_diagnostic.RCS1195.severity = none
-# RCS1203: duplicate of CA1018
-dotnet_diagnostic.RCS1203.severity = none
-# RCS1204: duplicate of MA0019
-dotnet_diagnostic.RCS1204.severity = none
-# RCS1211: duplicate of MA0071
-dotnet_diagnostic.RCS1211.severity = none
-# RCS1221: duplicate of IDE0019
-dotnet_diagnostic.RCS1221.severity = none
-# RCS1227: duplicate of MA0050
-dotnet_diagnostic.RCS1227.severity = none
-# RCS1229: duplicate of AsyncFixer04/MA0100
-dotnet_diagnostic.RCS1229.severity = none
-# RCS1234: duplicate of CA1069
-dotnet_diagnostic.RCS1234.severity = none
-# RCS1244: duplicate of IDE0034
-dotnet_diagnostic.RCS1244.severity = none
-# RCS1251: duplicate of MA0206
-dotnet_diagnostic.RCS1251.severity = none
-
-############################################################
-# Roslynator.Formatting.Analyzers (RCS0xxx)
-# CSharpier owns layout. Only structural blank-line rules that CSharpier preserves stay on.
-############################################################
-
-# CSharpier owns wrapping, indentation, braces, and accessor layout.
-# Roslynator.Formatting.Analyzers adds structural blank lines that CSharpier preserves.
-roslynator_max_line_length = 120
-# RCS0001/RCS0008: Separate statements at embedded-statement and block boundaries
-dotnet_diagnostic.RCS0001.severity = suggestion
-dotnet_diagnostic.RCS0008.severity = suggestion
-# RCS0002/RCS0005: Separate region contents from region directives
-dotnet_diagnostic.RCS0002.severity = suggestion
-dotnet_diagnostic.RCS0005.severity = suggestion
-# RCS0003/RCS0006: Separate using directive lists from surrounding content
-dotnet_diagnostic.RCS0003.severity = suggestion
-dotnet_diagnostic.RCS0006.severity = suggestion
-# RCS0009/RCS0010: Separate declarations and documentation
-dotnet_diagnostic.RCS0009.severity = suggestion
-dotnet_diagnostic.RCS0010.severity = suggestion
-# RCS0012: Add blank line between single-line declarations
-# Grouping consecutive single-line declarations, such as a block of readonly fields, is idiomatic C#.
-dotnet_diagnostic.RCS0012.severity = none
-# RCS0045: Use line feed as newline
-dotnet_diagnostic.RCS0045.severity = suggestion
-# RCS0046: Use spaces instead of tabs (CSharpier owns indentation and trailing whitespace)
-dotnet_diagnostic.RCS0046.severity = none
-# RCS0056: A line is too long
-# CSharpier owns line width; what it cannot wrap is literals and inline suppression reasons.
-dotnet_diagnostic.RCS0056.severity = none
-# RCS0057/RCS0058: Normalize whitespace at file boundaries
-dotnet_diagnostic.RCS0057.severity = suggestion
-dotnet_diagnostic.RCS0058.severity = suggestion
+# MA0185: Simplify string.Create when culture invariant (non-gating info default)
+dotnet_diagnostic.MA0185.severity = none
+# MA0188: Use System.TimeProvider instead of custom time abstraction (non-gating info default)
+dotnet_diagnostic.MA0188.severity = none
+# MA0189: Use InlineArray instead of fixed-size buffers (non-gating info default)
+dotnet_diagnostic.MA0189.severity = none
+# MA0190: Use partial property instead of partial method for GeneratedRegex (non-gating info default)
+dotnet_diagnostic.MA0190.severity = none
+# MA0192: Use HasFlag instead of bitwise checks (non-gating info default)
+dotnet_diagnostic.MA0192.severity = none
+# MA0193: Use an overload with a MidpointRounding argument (non-gating info default)
+dotnet_diagnostic.MA0193.severity = none
+# MA0194: Merge is expressions on the same value (non-gating info default)
+dotnet_diagnostic.MA0194.severity = none
+# MA0197: Add dedicated documentation on types (non-gating info default)
+dotnet_diagnostic.MA0197.severity = none
+# MA0200: Do not use empty property patterns with non-nullable value types (non-gating info default)
+dotnet_diagnostic.MA0200.severity = none
+# MA0204: Remove unnecessary partial modifier (non-gating info default)
+dotnet_diagnostic.MA0204.severity = none
+# MA0205: Use exclusive or operator (non-gating info default)
+dotnet_diagnostic.MA0205.severity = none
+# MA0206: Remove unnecessary braces in type declaration (non-gating info default)
+dotnet_diagnostic.MA0206.severity = none
+# MA0218/MA0219: XML comment language attribute hints (non-gating info/hidden defaults)
+dotnet_diagnostic.MA0218.severity = none
+dotnet_diagnostic.MA0219.severity = none
+# MA0242: ConcurrentDictionary value-factory hint (non-gating info default)
+dotnet_diagnostic.MA0242.severity = none
 
 ############################################################
 # Microsoft.VisualStudio.Threading.Analyzers (VSTHRD)
@@ -674,11 +698,9 @@ dotnet_diagnostic.RCS0058.severity = suggestion
 
 # VSTHRD001: Visual Studio/JoinableTaskFactory-only; no-op cost elsewhere
 dotnet_diagnostic.VSTHRD001.severity = none
-# VSTHRD002: Avoid problematic synchronous waits. Replaces Asyncify, which cost 11% of analyzer
-# time, and also reports .Wait() and GetAwaiter().GetResult(). A suggestion, not a warning: most
-# sync waits are deliberate bridges (sync Dispose, sync interface adapters), and the rule also
-# reports .Result reads guarded by IsCompletedSuccessfully.
-dotnet_diagnostic.VSTHRD002.severity = suggestion
+# VSTHRD002: Avoid problematic synchronous waits (non-gating; most sync waits in libraries are
+# deliberate sync bridges or guarded by IsCompletedSuccessfully).
+dotnet_diagnostic.VSTHRD002.severity = none
 # VSTHRD003: Avoid awaiting foreign Tasks
 # The deadlock it guards against needs JoinableTaskFactory main-thread affinity, which only
 # Visual Studio-style apps have.
@@ -695,13 +717,13 @@ dotnet_diagnostic.VSTHRD012.severity = none
 dotnet_diagnostic.VSTHRD013.severity = none
 # VSTHRD100: Avoid async void methods
 dotnet_diagnostic.VSTHRD100.severity = warning
-# VSTHRD101: Avoid unsupported async delegates
+# VSTHRD101: Avoid unsupported async delegates (also catches event += async (_, _) => ..., which MA0147 skips)
 dotnet_diagnostic.VSTHRD101.severity = warning
 # VSTHRD102: Visual Studio/JoinableTaskFactory-only; no-op cost elsewhere
 dotnet_diagnostic.VSTHRD102.severity = none
 # VSTHRD103: duplicate of CA1849, which reports a superset of blocking calls in async code
 dotnet_diagnostic.VSTHRD103.severity = none
-# VSTHRD104: Visual Studio JoinableTaskFactory-oriented; VSTHRD002 reports the same synchronous waits
+# VSTHRD104: Visual Studio JoinableTaskFactory-oriented
 dotnet_diagnostic.VSTHRD104.severity = none
 # VSTHRD105: duplicate of CA2008
 dotnet_diagnostic.VSTHRD105.severity = none
@@ -715,7 +737,7 @@ dotnet_diagnostic.VSTHRD108.severity = none
 dotnet_diagnostic.VSTHRD109.severity = none
 # VSTHRD110: duplicate of MA0134, which costs a tenth as much
 dotnet_diagnostic.VSTHRD110.severity = none
-# RCS1090/MA0004/VSTHRD111: Use .ConfigureAwait — CA2007 is the single source of truth
+# MA0004/VSTHRD111: Use .ConfigureAwait — CA2007 is the single source of truth
 dotnet_diagnostic.VSTHRD111.severity = none
 # VSTHRD112: Visual Studio/JoinableTaskFactory-only; no-op cost elsewhere
 dotnet_diagnostic.VSTHRD112.severity = none
@@ -725,13 +747,13 @@ dotnet_diagnostic.VSTHRD113.severity = none
 dotnet_diagnostic.VSTHRD114.severity = none
 # VSTHRD115: Visual Studio/JoinableTaskFactory-only; no-op cost elsewhere
 dotnet_diagnostic.VSTHRD115.severity = none
-# VSTHRD116: [ThreadStatic] on an instance field is silently ignored
-dotnet_diagnostic.VSTHRD116.severity = warning
+# VSTHRD116: duplicate of CA2259 ('ThreadStatic' only affects static fields)
+dotnet_diagnostic.VSTHRD116.severity = none
 # VSTHRD117: duplicate of CA2019 (ThreadStatic fields should not use inline initialization)
 dotnet_diagnostic.VSTHRD117.severity = none
-# RCS1046/VSTHRD200: Asynchronous method name should end with 'Async'
+# VSTHRD200: Asynchronous method name should end with 'Async'
 dotnet_diagnostic.VSTHRD200.severity = none
-# VSTHRD202: Remove unnecessary async state machine. Same policy as AsyncFixer01 and RCS1174:
+# VSTHRD202: Remove unnecessary async state machine. Same policy as AsyncFixer01:
 # dropping async/await moves synchronous exceptions out of the returned Task and ends a using
 # scope before the task completes, so the rewrite is a review decision, not a lint.
 dotnet_diagnostic.VSTHRD202.severity = none
@@ -746,8 +768,9 @@ dotnet_diagnostic.AsyncFixer01.severity = none
 dotnet_diagnostic.AsyncFixer02.severity = none
 # AsyncFixer03: duplicate of VSTHRD100/VSTHRD101
 dotnet_diagnostic.AsyncFixer03.severity = none
-# AsyncFixer04: Fire-and-forget async call inside a using block
-dotnet_diagnostic.AsyncFixer04.severity = warning
+# AsyncFixer04: duplicate of CA2025 and MA0100, which together cover both argument and
+# member-return unawaited tasks inside using blocks
+dotnet_diagnostic.AsyncFixer04.severity = none
 # AsyncFixer05: Nested Task<Task> from TaskFactory.StartNew with async lambda
 dotnet_diagnostic.AsyncFixer05.severity = warning
 
@@ -766,10 +789,15 @@ dotnet_diagnostic.MT1002.severity = none
 # ErrorProne.NET.CoreAnalyzers (EPC, ERP)
 ############################################################
 
-# EPC14: inert without an assembly ConfigureAwait policy; CA2007 owns ConfigureAwait
+# EPC11WithoutSuggestion/EPC12WithoutSuggestion: hidden companion descriptors; EPC11/EPC12 stay warning
+dotnet_diagnostic.EPC11WithoutSuggestion.severity = none
+dotnet_diagnostic.EPC12WithoutSuggestion.severity = none
+# EPC14/EPC14WithoutSuggestion: inert without an assembly ConfigureAwait policy; CA2007 owns ConfigureAwait
 dotnet_diagnostic.EPC14.severity = none
-# EPC15: inert without an assembly ConfigureAwait policy; CA2007 owns ConfigureAwait
+dotnet_diagnostic.EPC14WithoutSuggestion.severity = none
+# EPC15/EPC15WithoutSuggestion: inert without an assembly ConfigureAwait policy; CA2007 owns ConfigureAwait
 dotnet_diagnostic.EPC15.severity = none
+dotnet_diagnostic.EPC15WithoutSuggestion.severity = none
 # ERP021: duplicate of CA2200
 dotnet_diagnostic.ERP021.severity = none
 
@@ -799,6 +827,8 @@ dotnet_diagnostic.FAA0002.severity = warning
 ##########################################
 # Code Style
 # https://docs.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/language-rules
+# Gating preferences keep :warning; non-gating preferences keep their style value for IDE
+# code generation with :none so Roslyn skips running them during CLI and CI compiles.
 ##########################################
 
 # "this." and "Me." qualifiers
@@ -812,13 +842,13 @@ dotnet_style_predefined_type_for_member_access = true:warning
 # Modifier preferences
 dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
 # noinspection EditorConfigValueCorrectness
-csharp_preferred_modifier_order = file, public, private, protected, internal, new, static, abstract, virtual, sealed, override, readonly, extern, unsafe, volatile, async:suggestion
+csharp_preferred_modifier_order = file, public, private, protected, internal, new, static, abstract, virtual, sealed, override, readonly, extern, unsafe, volatile, async:none
 dotnet_style_readonly_field = true:warning
 # Parentheses preferences
-dotnet_style_parentheses_in_arithmetic_binary_operators = always_for_clarity:suggestion
-dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity:suggestion
-dotnet_style_parentheses_in_other_binary_operators = always_for_clarity:suggestion
-dotnet_style_parentheses_in_other_operators = always_for_clarity:suggestion
+dotnet_style_parentheses_in_arithmetic_binary_operators = always_for_clarity:none
+dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity:none
+dotnet_style_parentheses_in_other_binary_operators = always_for_clarity:none
+dotnet_style_parentheses_in_other_operators = always_for_clarity:none
 # Expression-level preferences
 dotnet_style_object_initializer = true:warning
 dotnet_style_collection_initializer = true:warning
@@ -828,45 +858,45 @@ dotnet_diagnostic.IDE0033.severity = warning
 dotnet_style_prefer_inferred_tuple_names = true:warning
 dotnet_style_prefer_inferred_anonymous_type_member_names = true:warning
 dotnet_style_prefer_auto_properties = true:warning
-dotnet_style_prefer_conditional_expression_over_assignment = true:suggestion
+dotnet_style_prefer_conditional_expression_over_assignment = true:none
 dotnet_style_prefer_conditional_expression_over_return = true:none
 dotnet_style_prefer_compound_assignment = true:warning
 dotnet_style_prefer_simplified_interpolation = true:warning
 dotnet_style_prefer_simplified_boolean_expressions = true:warning
 dotnet_style_operator_placement_when_wrapping = end_of_line
-dotnet_style_namespace_match_folder = true:suggestion
-csharp_style_prefer_utf8_string_literals = true:suggestion
+dotnet_style_namespace_match_folder = true:none
+csharp_style_prefer_utf8_string_literals = true:none
 csharp_style_namespace_declarations = file_scoped:warning
 # Null-checking preferences
-dotnet_style_coalesce_expression = true:suggestion
-dotnet_style_null_propagation = true:suggestion
-csharp_style_prefer_null_check_over_type_check = true:suggestion
-dotnet_style_prefer_is_null_check_over_reference_equality_method = true:suggestion
+dotnet_style_coalesce_expression = true:none
+dotnet_style_null_propagation = true:none
+csharp_style_prefer_null_check_over_type_check = true:none
+dotnet_style_prefer_is_null_check_over_reference_equality_method = true:none
 
 # C# Style Rules
 
 # var preferences
-csharp_style_var_for_built_in_types = true:silent
-csharp_style_var_when_type_is_apparent = true:silent
-csharp_style_var_elsewhere = true:silent
+csharp_style_var_for_built_in_types = true:none
+csharp_style_var_when_type_is_apparent = true:none
+csharp_style_var_elsewhere = true:none
 # Expression-bodied members
 csharp_style_expression_bodied_methods = false:none
 csharp_style_expression_bodied_constructors = false:none
 csharp_style_expression_bodied_operators = true:none
 csharp_style_expression_bodied_local_functions = false:none
-csharp_style_expression_bodied_properties = true:suggestion
+csharp_style_expression_bodied_properties = true:none
 csharp_style_expression_bodied_indexers = true:none
 csharp_style_expression_bodied_accessors = true:none
 csharp_style_expression_bodied_lambdas = true:none
 # Expression-level preferences
-csharp_style_inlined_variable_declaration = true:suggestion
+csharp_style_inlined_variable_declaration = true:none
 csharp_prefer_simple_default_expression = true:warning
-csharp_style_pattern_local_over_anonymous_function = true:suggestion
-csharp_style_deconstructed_variable_declaration = true:suggestion
+csharp_style_pattern_local_over_anonymous_function = true:none
+csharp_style_deconstructed_variable_declaration = true:none
 csharp_style_prefer_index_operator = true:warning
 csharp_style_prefer_range_operator = true:warning
-csharp_style_prefer_method_group_conversion = false:silent
-csharp_style_implicit_object_creation_when_type_is_apparent = true:suggestion
+csharp_style_prefer_method_group_conversion = false:none
+csharp_style_implicit_object_creation_when_type_is_apparent = true:none
 # Pattern matching preferences
 csharp_style_pattern_matching_over_is_with_cast_check = true:warning
 csharp_style_pattern_matching_over_as_with_null_check = true:warning
@@ -874,33 +904,31 @@ csharp_style_prefer_switch_expression = true:warning
 csharp_style_prefer_pattern_matching = true:warning
 csharp_style_prefer_not_pattern = true:warning
 # "Null" checking preferences
-csharp_style_throw_expression = true:suggestion
-csharp_style_conditional_delegate_call = true:suggestion
+csharp_style_throw_expression = true:none
+csharp_style_conditional_delegate_call = true:none
 # Code block preferences
-csharp_prefer_braces = true:suggestion
-csharp_prefer_simple_using_statement = true:suggestion
+csharp_prefer_braces = true:none
+csharp_prefer_simple_using_statement = true:none
 # Modifier preferences
 csharp_prefer_static_local_function = true:warning
 # Constructor preferences
-csharp_style_prefer_primary_constructors = true:suggestion
+csharp_style_prefer_primary_constructors = true:none
 
 # Unnecessary Code Rules
 # https://docs.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/unnecessary-code-rules
-dotnet_code_quality_unused_parameters = all:suggestion
-dotnet_remove_unnecessary_suppression_exclusions = none:suggestion
-dotnet_style_prefer_collection_expression = true:suggestion
-dotnet_style_allow_multiple_blank_lines_experimental = true:silent
-dotnet_style_allow_statement_immediately_after_block_experimental = true:silent
+dotnet_code_quality_unused_parameters = all:none
+dotnet_remove_unnecessary_suppression_exclusions = none:none
+dotnet_style_prefer_collection_expression = true:none
+dotnet_style_allow_multiple_blank_lines_experimental = true:none
+dotnet_style_allow_statement_immediately_after_block_experimental = true:none
 csharp_style_unused_value_expression_statement_preference = discard_variable:none
-csharp_style_unused_value_assignment_preference = discard_variable:suggestion
+csharp_style_unused_value_assignment_preference = discard_variable:none
 
 # Organize using directives
 # https://docs.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/formatting-rules
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
-csharp_using_directive_placement = outside_namespace:silent
-# Dotnet namespace options
-dotnet_diagnostic.IDE0130.severity = suggestion
+csharp_using_directive_placement = outside_namespace:none
 
 ##########################################
 # Naming
@@ -1026,7 +1054,7 @@ dotnet_naming_rule.type_parameter_rule.style = prefix_type_parameters_with_t_sty
 dotnet_naming_rule.type_parameter_rule.severity = suggestion
 
 # Function parameters use camelCase
-# https://docs.microsoft.com/dotnet/standard/design-guidelines/naming-parameters
+# https://docs.microsoft.com/dotnet/standard/design-guidelines/names-of-type-members
 dotnet_naming_symbols.parameters_group.applicable_kinds = parameter
 dotnet_naming_rule.parameters_rule.symbols = parameters_group
 dotnet_naming_rule.parameters_rule.style = camel_case_style
@@ -1120,32 +1148,22 @@ csharp_preserve_single_line_blocks = true
 ############################################################
 
 # CA1001: Types that own disposable fields should be disposable
-dotnet_diagnostic.CA1001.severity = suggestion
-# CA1028: Enum Storage should be Int32
-# Tests may intentionally verify non-Int32 enum backing types
-dotnet_diagnostic.CA1028.severity = none
+dotnet_diagnostic.CA1001.severity = none
 # CA1707: Identifiers should not contain underscores
 # snake_case test names contain underscores by convention.
 dotnet_diagnostic.CA1707.severity = none
-# CA1720: Identifiers should not contain type names — test names describe the types under test
-dotnet_diagnostic.CA1720.severity = none
 # CA1822: Member can be static
 # Test fixture classes often have instance methods for reflection testing
 dotnet_diagnostic.CA1822.severity = none
-# CA1848: Use the LoggerMessage delegates — irrelevant in test code
-dotnet_diagnostic.CA1848.severity = none
 # CA1849: Call async methods when in an async method — sync APIs are exercised deliberately
 dotnet_diagnostic.CA1849.severity = none
-# CA1859: Use concrete types when possible — tests exercise the abstractions
-dotnet_diagnostic.CA1859.severity = none
-# CA1861: Avoid constant arrays as arguments — theory data readability wins
-dotnet_diagnostic.CA1861.severity = none
 # CA1873: Logging argument evaluation may be expensive
 # Test assertions often inspect ILogger calls directly; suppress this analyzer for test-only code
 dotnet_diagnostic.CA1873.severity = none
 # CA2000: Dispose objects before losing scope
-# Mock setups delegate lifecycle to consuming code; test-scoped objects cleaned up by test framework
-dotnet_diagnostic.CA2000.severity = suggestion
+# Mock setups delegate lifecycle to consuming code; test-scoped objects are cleaned up by the test
+# framework, and running CA2000 dataflow analysis on tests adds high compile cost for zero gating.
+dotnet_diagnostic.CA2000.severity = none
 # CA2012: ValueTask should be directly awaited
 # NSubstitute .Returns(ValueTask.FromResult(...)) is a false positive - each call returns fresh ValueTask
 dotnet_diagnostic.CA2012.severity = none
@@ -1160,33 +1178,23 @@ dotnet_diagnostic.CA2201.severity = none
 dotnet_diagnostic.CA2213.severity = none
 # CA2225: Operator overloads have named alternates
 # Generated primitive types and tests don't need named alternates
-dotnet_diagnostic.CA2225.severity = suggestion
-# CA2227: Collection properties should be read only
-# Test fixtures and serializers may intentionally keep extension-data setters
-dotnet_diagnostic.CA2227.severity = none
+dotnet_diagnostic.CA2225.severity = none
 # CA2254: Logging template should not vary between calls — assertion messages do
 dotnet_diagnostic.CA2254.severity = none
 # CA2263: Use the generic overload
 # Tests may intentionally test non-generic overloads
-dotnet_diagnostic.CA2263.severity = suggestion
-# CA5394: Do not use insecure randomness — test data does not need a CSPRNG
-dotnet_diagnostic.CA5394.severity = none
+dotnet_diagnostic.CA2263.severity = none
 # CA5398: Avoid hardcoded SslProtocols
 # Tests verify specific TLS protocol configurations work correctly
 dotnet_diagnostic.CA5398.severity = none
 
 ############################################################
 # .NET code style (IDE)
-# Most IDE rules take their severity from the code-style options further down.
 ############################################################
 
 # IDE0017: Object initialization can be simplified
 # Tests may intentionally test property setters separately from construction
-dotnet_diagnostic.IDE0017.severity = suggestion
-# IDE0022: Use block/expression body for method
-dotnet_diagnostic.IDE0022.severity = none
-# IDE0039: Use local function instead of lambda
-dotnet_diagnostic.IDE0039.severity = none
+dotnet_diagnostic.IDE0017.severity = none
 # IDE1006: Naming rule violation
 # Tests use the snake_case `should_do_thing` method-naming convention for readability.
 dotnet_diagnostic.IDE1006.severity = none
@@ -1195,39 +1203,20 @@ dotnet_diagnostic.IDE1006.severity = none
 # Meziantou.Analyzer (MA)
 ############################################################
 
-# MA0003: Add parameter name to improve readability
-dotnet_diagnostic.MA0003.severity = none
 # MA0015: Specify the parameter name in ArgumentException
 # Tests intentionally verify exception type without caring about param name
-dotnet_diagnostic.MA0015.severity = suggestion
-# MA0076: Do not use implicit culture-sensitive ToString in interpolated strings
-dotnet_diagnostic.MA0076.severity = none
+dotnet_diagnostic.MA0015.severity = none
 # MA0096: IComparable without IEquatable
 # Test helper classes focus on comparison behavior only
-dotnet_diagnostic.MA0096.severity = suggestion
-# MA0166: Forward the TimeProvider to methods that take one
-dotnet_diagnostic.MA0166.severity = none
-# MA0176: Optimize Guid creation
-# Guid-creation micro-optimization is irrelevant in test fixtures.
-dotnet_diagnostic.MA0176.severity = none
+dotnet_diagnostic.MA0096.severity = none
 
 ############################################################
 # Microsoft.VisualStudio.Threading.Analyzers (VSTHRD)
 ############################################################
 
-# AsyncFixer03/VSTHRD100: Async void method
+# VSTHRD100: Async void method
 # Tests may have intentional async void methods for testing reflection
-dotnet_diagnostic.VSTHRD100.severity = suggestion
-
-############################################################
-# ReflectionAnalyzers (REFL)
-############################################################
-
-# REFL009/REFL016/REFL017: Reflection member analysis
-# Tests verify reflection behavior on internal/dynamic members
-dotnet_diagnostic.REFL009.severity = suggestion
-dotnet_diagnostic.REFL016.severity = suggestion
-dotnet_diagnostic.REFL017.severity = suggestion
+dotnet_diagnostic.VSTHRD100.severity = none
 
 ############################################################
 # ErrorProne.NET.CoreAnalyzers (EPC, ERP)
@@ -1235,10 +1224,10 @@ dotnet_diagnostic.REFL017.severity = suggestion
 
 # EPC13: Task result should be observed
 # Complex async test patterns may intentionally not observe intermediate tasks
-dotnet_diagnostic.EPC13.severity = suggestion
+dotnet_diagnostic.EPC13.severity = none
 # ERP022: Unobserved exception in catch block
 # Specific test cleanup may swallow exceptions intentionally
-dotnet_diagnostic.ERP022.severity = suggestion
+dotnet_diagnostic.ERP022.severity = none
 
 ############################################################
 # C# compiler (CS)
@@ -1257,16 +1246,16 @@ dotnet_diagnostic.CS8604.severity = none
 dotnet_diagnostic.AL1003.severity = none
 # FAA0002: Use AwesomeAssertions
 # Some tests intentionally use xUnit Assert for specific scenarios
-dotnet_diagnostic.FAA0002.severity = suggestion
+dotnet_diagnostic.FAA0002.severity = none
 # JSON001: Invalid JSON pattern
 # Tests intentionally use invalid JSON to verify error handling
-dotnet_diagnostic.JSON001.severity = suggestion
+dotnet_diagnostic.JSON001.severity = none
 # S4144: Methods should not have identical implementations — parameterized tests often do
 dotnet_diagnostic.S4144.severity = none
 # xUnit1045/xUnit1046: TheoryData type arguments might not be serializable
 # Parameterized tests often use non-serializable types for complex test scenarios
-dotnet_diagnostic.xUnit1045.severity = suggestion
-dotnet_diagnostic.xUnit1046.severity = suggestion
+dotnet_diagnostic.xUnit1045.severity = none
+dotnet_diagnostic.xUnit1046.severity = none
 # xUnit1051: Use TestContext.Current.CancellationToken
 # Tests that test cancellation behavior need manual CancellationTokenSource control
-dotnet_diagnostic.xUnit1051.severity = suggestion
+dotnet_diagnostic.xUnit1051.severity = none

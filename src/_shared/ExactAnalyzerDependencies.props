@@ -17,9 +17,6 @@
     <PackageVersion Remove="AsyncFixer" />
     <PackageVersion Remove="Microsoft.VisualStudio.Threading.Analyzers" />
     <PackageVersion Remove="SmartAnalyzers.MultithreadingAnalyzer" />
-    <PackageVersion Remove="Roslynator.Analyzers" />
-    <PackageVersion Remove="Roslynator.Formatting.Analyzers" />
-    <PackageVersion Remove="ReflectionAnalyzers" />
     <PackageVersion Remove="ErrorProne.NET.CoreAnalyzers" />
   </ItemGroup>
 
@@ -51,24 +48,6 @@
     <PackageReference
       Update="SmartAnalyzers.MultithreadingAnalyzer"
       VersionOverride="[$(_HeadlessMultithreadingAnalyzerVersion)]"
-      PrivateAssets="none"
-      IncludeAssets="all"
-    />
-    <PackageReference
-      Update="Roslynator.Analyzers"
-      VersionOverride="[$(_HeadlessRoslynatorAnalyzersVersion)]"
-      PrivateAssets="none"
-      IncludeAssets="all"
-    />
-    <PackageReference
-      Update="Roslynator.Formatting.Analyzers"
-      VersionOverride="[$(_HeadlessRoslynatorFormattingAnalyzersVersion)]"
-      PrivateAssets="none"
-      IncludeAssets="all"
-    />
-    <PackageReference
-      Update="ReflectionAnalyzers"
-      VersionOverride="[$(_HeadlessReflectionAnalyzersVersion)]"
       PrivateAssets="none"
       IncludeAssets="all"
     />
