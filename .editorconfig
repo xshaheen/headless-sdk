@@ -1067,11 +1067,17 @@ dotnet_diagnostic.CA2254.severity = none
 # CA2263: Use the generic overload
 # Tests may intentionally test non-generic overloads
 dotnet_diagnostic.CA2263.severity = suggestion
+# CA5390: Do not hard-code encryption key
+# Interprocedural dataflow makes this rule and CA5403 among the slowest in test compilations. Both stay
+# on in production projects. They no longer catch a real key in test code, so never put one there.
+dotnet_diagnostic.CA5390.severity = none
 # CA5394: Do not use insecure randomness — test data does not need a CSPRNG
 dotnet_diagnostic.CA5394.severity = none
 # CA5398: Avoid hardcoded SslProtocols
 # Tests verify specific TLS protocol configurations work correctly
 dotnet_diagnostic.CA5398.severity = none
+# CA5403: Do not hard-code certificate — off for the same reason as CA5390
+dotnet_diagnostic.CA5403.severity = none
 
 ############################################################
 # .NET code style (IDE)

@@ -809,4 +809,66 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.DoesNotContain("CA2000", result.Output, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("Headless.NET.Sdk", "", true)]
+    [InlineData("Headless.NET.Sdk", "IsTestHarnessProject", false)]
+    [InlineData("Headless.NET.Sdk.Test", "", false)]
+    public async Task should_report_hard_coded_keys_and_certificates_only_when_project_is_production(
+        string sdkName,
+        string projectKindProperty,
+        bool expectReported
+    )
+    {
+        var extraProperties = new Dictionary<string, string>(StringComparer.Ordinal) { ["OutputType"] = "Library" };
+
+        if (projectKindProperty.Length > 0)
+        {
+            extraProperties[projectKindProperty] = "true";
+        }
+
+        await using var project = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: $"{sdkName}/{fixture.PackageVersion}",
+            targetFramework: "net10.0",
+            includePackageReference: false,
+            extraProperties: extraProperties,
+            additionalFiles: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["HardCodedSecrets.cs"] = """
+                using System.Security.Cryptography;
+                using System.Security.Cryptography.X509Certificates;
+
+                namespace ConsumerProject;
+
+                public static class HardCodedSecrets
+                {
+                    public static void AssignKey(SymmetricAlgorithm algorithm)
+                    {
+                        algorithm.Key = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
+                    }
+
+                    public static void LoadCertificate(string password)
+                    {
+                        var bytes = new byte[] { 1, 2, 3, 4 };
+                #pragma warning disable SYSLIB0057 // CA5403 watches the obsolete constructors.
+                        using var certificate = new X509Certificate2(bytes, password);
+                #pragma warning restore SYSLIB0057
+                    }
+                }
+                """,
+            }
+        );
+
+        // CI turns warnings into errors, so the production build fails and the others must build clean.
+        var result = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} --no-incremental -p:ContinuousIntegrationBuild=true -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+
+        Assert.DoesNotContain("error CS", result.Output, StringComparison.Ordinal);
+        Assert.True(result.ExitCode == 0 != expectReported, result.Output);
+        Assert.Equal(expectReported, result.Output.Contains("CA5390", StringComparison.Ordinal));
+        Assert.Equal(expectReported, result.Output.Contains("CA5403", StringComparison.Ordinal));
+    }
 }
