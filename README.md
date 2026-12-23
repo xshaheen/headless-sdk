@@ -247,8 +247,10 @@ reports synchronous waits as a suggestion, because most are deliberate sync brid
 Studio extension rules that depend on JoinableTaskFactory (VSTHRD001, VSTHRD004, VSTHRD010,
 VSTHRD011, VSTHRD012, VSTHRD102, VSTHRD106, VSTHRD108, VSTHRD109, VSTHRD112, VSTHRD113, and
 VSTHRD115) are off, as are the legacy WebForms/MVC taint rules (CA3001–CA3012) and obsolete .NET
-Framework 4.x deserializer rules (CA2300–CA2322). CA2000 stays active as a warning in production
-projects and is off in test projects. The comment beside each `none` entry in
+Framework 4.x deserializer rules (CA2300–CA2322). CA2000, CA5390 (hard-coded encryption key), and
+CA5403 (hard-coded certificate) stay active as warnings in production projects and are off in test and
+test-harness projects, where their dataflow analysis is slow. These rules therefore no longer report a
+real key or certificate committed in test code. The comment beside each `none` entry in
 `Headless.NET.Sdk.Analyzers.editorconfig` names the rule that replaces it or why it is off. A
 consumer `.editorconfig` can re-enable any of them. While the guard-clause banned-symbol list is
 active, CA1510 through CA1513 are off, because they recommend the helpers that the list bans.
