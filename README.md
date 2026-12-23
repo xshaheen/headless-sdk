@@ -255,6 +255,12 @@ real key or certificate committed in test code. The comment beside each `none` e
 consumer `.editorconfig` can re-enable any of them. While the guard-clause banned-symbol list is
 active, CA1510 through CA1513 are off, because they recommend the helpers that the list bans.
 
+CA2000 follows an object two method calls deep instead of the analyzer's default three, which makes it
+cheaper but misses a leak that shows only through a longer chain of factory methods. To restore the
+default, set `dotnet_code_quality.CA2000.max_interprocedural_method_call_chain` and
+`dotnet_code_quality.CA2000.max_interprocedural_lambda_or_local_function_call_chain` to `3` in a
+consumer `.editorconfig`.
+
 The SDK also ships `vs-threading.SyncMethodsToExcludeFromVSTHRD103.Headless.txt` for consumers that
 re-enable VSTHRD103. It stops VSTHRD103 from reporting synchronous calls that do no I/O and no
 blocking wait inside async methods: EF Core `Add`/`AddRange` and `IDbContextFactory.CreateDbContext`,

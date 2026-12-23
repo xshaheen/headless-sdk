@@ -386,6 +386,12 @@ dotnet_diagnostic.CA1861.severity = suggestion
 # CompositeFormat pins the first request's CurrentUICulture; static format strings in modern C#
 # use interpolated strings instead.
 dotnet_diagnostic.CA1863.severity = none
+# CA2000: Dispose objects before losing scope — the rule follows an object through the methods that
+# create or receive it, three calls deep by default, and that search is among the most expensive
+# analysis in a build. Two calls deep costs less and still finds an object that one factory method gets
+# from another; one call deep would miss it.
+dotnet_code_quality.CA2000.max_interprocedural_method_call_chain = 2
+dotnet_code_quality.CA2000.max_interprocedural_lambda_or_local_function_call_chain = 2
 # CA2002: keeps the error severity of the disabled MT1001/MT1002
 dotnet_diagnostic.CA2002.severity = error
 # CA2007: Consider calling ConfigureAwait — none by default (most Headless apps run without a

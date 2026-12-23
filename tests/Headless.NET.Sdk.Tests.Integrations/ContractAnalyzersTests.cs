@@ -773,6 +773,81 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
         Assert.DoesNotContain("AsyncFixer04", result.Output, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task should_report_leak_behind_three_factories_only_when_consumer_restores_default_depth(
+        bool restoreDefaultDepth
+    )
+    {
+        var additionalFiles = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["FactoryLeaks.cs"] = """
+                using System.IO;
+
+                namespace ConsumerProject;
+
+                public static class FactoryLeaks
+                {
+                    public static int LeakBehindTwoFactories()
+                    {
+                        var stream = OuterOfTwo();
+                        return stream.ReadByte();
+                    }
+
+                    public static int LeakBehindThreeFactories()
+                    {
+                        var stream = OuterOfThree();
+                        return stream.ReadByte();
+                    }
+
+                    private static FileStream OuterOfThree() => MiddleOfThree();
+
+                    private static FileStream MiddleOfThree() => InnerOfThree();
+
+                    private static FileStream InnerOfThree() => File.OpenRead("data.bin");
+
+                    private static FileStream OuterOfTwo() => InnerOfTwo();
+
+                    private static FileStream InnerOfTwo() => File.OpenRead("data.bin");
+                }
+                """,
+        };
+
+        if (restoreDefaultDepth)
+        {
+            additionalFiles[".editorconfig"] = """
+                root = true
+
+                [*.cs]
+                dotnet_code_quality.CA2000.max_interprocedural_method_call_chain = 3
+                dotnet_code_quality.CA2000.max_interprocedural_lambda_or_local_function_call_chain = 3
+                """;
+        }
+
+        await using var project = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: $"Headless.NET.Sdk/{fixture.PackageVersion}",
+            targetFramework: "net10.0",
+            includePackageReference: false,
+            additionalFiles: additionalFiles
+        );
+
+        var result = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} --no-incremental -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+
+        Assert.DoesNotContain("error CS", result.Output, StringComparison.Ordinal);
+
+        var leaks = result.Output.Split('\n').Where(line => line.Contains("CA2000", StringComparison.Ordinal)).ToList();
+        Assert.Contains(leaks, line => line.Contains("'OuterOfTwo()'", StringComparison.Ordinal));
+        Assert.Equal(
+            restoreDefaultDepth,
+            leaks.Exists(line => line.Contains("'OuterOfThree()'", StringComparison.Ordinal))
+        );
+    }
+
     [Fact]
     public async Task should_skip_ca2000_in_test_projects_when_building_with_test_sdk()
     {
