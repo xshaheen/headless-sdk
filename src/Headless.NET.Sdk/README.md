@@ -62,6 +62,7 @@ See the repository [consumption-mode reference](https://github.com/xshaheen/head
 - Opt-in SBOM generation with `GenerateSBOM=true`.
 - Opt-in exact `[x.y.z]` package dependencies for `ProjectReference` siblings with `HeadlessPinProjectReferenceVersions=true`.
 - Embedded symbols by default through `HeadlessSymbolFormat=embedded`.
+- Idle thread-pool spinning off in projects with `IsTestProject=true` only; a consumer's own `System.Threading.ThreadPool.UnfairSemaphoreSpinLimit` value wins.
 - Targeted removal of the conflicting reference-pack `System.Runtime` facade when `System.Runtime.Experimental` supplies its own facade.
 
 Named quality policies are authoritative. Other supported customization properties are documented in the [main README](https://github.com/xshaheen/headless-sdk).

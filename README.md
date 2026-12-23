@@ -517,7 +517,22 @@ Headless sets repository metadata and discovers a project README, icon, license 
 - Non-Web executable projects default to .NET tool packaging.
 - Web projects on GitHub Actions receive SDK container defaults for `ghcr.io`, one image repository per project, and deterministic branch/tag calculation. Set `DisableSupportWebContainer=true` only when the project owns its container policy.
 - `HeadlessEnableStrictSystemTextJsonRuntimeDefaults=true` enables the .NET runtime switches for required constructor parameters and nullable annotations on TFMs compatible with `net9.0`. It is off by default because these process-wide switches can break third-party serializers.
+- Test projects (`IsTestProject=true`) run with idle thread-pool spinning off. See [Idle thread-pool workers in test hosts](#idle-thread-pool-workers-in-test-hosts).
 - When `System.Runtime.Experimental` is referenced, Headless removes only the conflicting `System.Runtime.dll` facade from `Microsoft.NETCore.App.Ref`. The experimental package carries its own facade; leaving both references can make conflict resolution select the wrong compile-time assembly. This targeted correction is intentionally always active.
+
+### Idle thread-pool workers in test hosts
+
+A .NET thread-pool worker that runs out of work spins for a moment before it sleeps, in case new work arrives. A test host wakes and idles its workers constantly, and the spinning costs CPU on every run. Every project with `IsTestProject=true` therefore sets the .NET runtime option `System.Threading.ThreadPool.UnfairSemaphoreSpinLimit` to `0` in its `runtimeconfig.json`, and an idle worker sleeps at once.
+
+The trade-off is a slower wake-up: a test that measures latency or thread-pool throughput reports worse numbers than the same code in production. Give such a project its own value. The runtime's defaults are `70` on .NET 10 and `1024` on .NET 11:
+
+```xml
+<ItemGroup>
+  <RuntimeHostConfigurationOption Include="System.Threading.ThreadPool.UnfairSemaphoreSpinLimit" Value="70" />
+</ItemGroup>
+```
+
+The consumer's value wins wherever it is set: in the project, `Directory.Build.props`, `Directory.Build.targets`, or `configProperties` in `runtimeconfig.template.json`. Test harness libraries (`IsTestHarnessProject=true`) and all other projects keep the runtime's default, because a production host needs the faster wake-up.
 
 ## Assembly metadata and repository scaffolding
 
