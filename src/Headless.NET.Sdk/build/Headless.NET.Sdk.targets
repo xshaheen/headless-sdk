@@ -36,6 +36,8 @@ Copyright (c) Mahmoud Shaheen. All rights reserved.
   <Import Project="$(MSBuildThisFileDirectory)RuntimeHostConfigurationOption.targets" />
   <Import Project="$(MSBuildThisFileDirectory)SupportMandatoryAnalyzers.targets" />
   <Import Project="$(MSBuildThisFileDirectory)SupportAnalyzerErrorLog.targets" />
+  <!-- Reads the final CI and analyzer switches, so it follows the files that settle them. -->
+  <Import Project="$(MSBuildThisFileDirectory)SupportVersionStamp.targets" />
   <Import Project="$(MSBuildThisFileDirectory)GlobalUsing.targets" />
   <Import
     Project="$(MSBuildThisFileDirectory)SupportCopyright.targets"

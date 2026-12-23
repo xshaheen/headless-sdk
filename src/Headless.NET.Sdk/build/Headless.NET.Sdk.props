@@ -36,6 +36,7 @@ Copyright (c) Mahmoud Shaheen. All rights reserved.
   <Import Project="$(MSBuildThisFileDirectory)RuntimeHostConfigurationOption.props" />
   <Import Project="$(MSBuildThisFileDirectory)SupportSingleFileApp.props" />
   <Import Project="$(MSBuildThisFileDirectory)SupportSbom.props" />
+  <Import Project="$(MSBuildThisFileDirectory)SupportVersionStamp.props" />
   <Import Project="$(MSBuildThisFileDirectory)SupportImplicitAnalyzers.props" />
   <Import Project="$(MSBuildThisFileDirectory)SupportAnalyzerEditorConfigs.props" />
 </Project>

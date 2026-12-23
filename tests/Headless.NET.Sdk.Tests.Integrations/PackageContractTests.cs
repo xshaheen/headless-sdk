@@ -50,6 +50,8 @@ public sealed class PackageContractTests(HeadlessSdkPackageFixture fixture) : IC
         "build/SupportSystemRuntimeExperimental.targets",
         "build/SupportTestProjects.targets",
         "build/SupportTestProjects.Versions.props",
+        "build/SupportVersionStamp.props",
+        "build/SupportVersionStamp.targets",
         "build/SupportWebContainer.targets",
         "configurations/BannedSymbols.GuardClauses.txt",
         "configurations/BannedSymbols.NewtonsoftJson.txt",

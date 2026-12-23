@@ -1,0 +1,48 @@
+<Project>
+  <!--
+    Three compiler inputs change with every commit although no source did: the MinVer version (it counts
+    commits), the commit id appended to InformationalVersion, and the SourceLink file. Any one of them
+    recompiles the project, and every project that references it, after each commit, amend, or rebase. A
+    local build therefore leaves out all three. Builds whose output can leave the machine keep them: CI,
+    `dotnet pack`, `dotnet publish`, and a build that packs or deploys. StampVersion=true keeps them in any
+    other build.
+
+    `_IsPacking` and `_IsPublishing` are the global properties the dotnet CLI sets for those two commands;
+    `msbuild -t:Pack` and `-t:Publish` set neither and need StampVersion=true.
+  -->
+  <PropertyGroup>
+    <_HeadlessStampVersion
+      Condition=" '$(StampVersion)' == 'true'
+        or '$(_HeadlessIsKnownCiEnvironment)' == 'true'
+        or '$(ContinuousIntegrationBuild)' == 'true'
+        or '$(_IsPacking)' == 'true'
+        or '$(_IsPublishing)' == 'true'
+        or '$(GeneratePackageOnBuild)' == 'true'
+        or '$(DeployOnBuild)' == 'true' "
+      >true</_HeadlessStampVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_HeadlessStampVersion)' != 'true'">
+    <!-- A version override is fixed, so it does not change with the commit and MinVer must still apply it. -->
+    <MinVerSkip Condition="'$(MinVerSkip)' == '' and '$(MinVerVersionOverride)' == ''">true</MinVerSkip>
+    <IncludeSourceRevisionInInformationalVersion Condition="'$(IncludeSourceRevisionInInformationalVersion)' == ''"
+      >false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Equals is case-sensitive: only the default from SupportVersionStamp.props is spelled `True`. -->
+    <EnableSourceLink Condition="$(EnableSourceLink.Equals('True'))">false</EnableSourceLink>
+  </PropertyGroup>
+
+  <!--
+    The compiler's up-to-date check ignores the analyzer switches, so after a build without analyzers the
+    next analyzed build would find the project up to date and never report its findings. This item is part
+    of the hash that check compares, so changing the switch recompiles. Projects that
+    HeadlessAnalyzeProjectsFile leaves out are not marked: another gate analyzes them, and marking them
+    would recompile the whole graph around every scoped build.
+  -->
+  <ItemGroup
+    Condition=" '$(_HeadlessProjectInAnalyzerScope)' != 'false'
+      and ('$(RunAnalyzers)' == 'false'
+        or ('$(RunAnalyzers)' == '' and '$(RunAnalyzersDuringBuild)' == 'false')) "
+  >
+    <CoreCompileCache Include="Headless.NET.Sdk: compiled without analyzers" />
+  </ItemGroup>
+</Project>

@@ -61,6 +61,7 @@ See the repository [consumption-mode reference](https://github.com/xshaheen/head
 - Automatic analyzer profile for .NET 10 or later file-based apps.
 - Opt-in SBOM generation with `GenerateSBOM=true`.
 - Opt-in exact `[x.y.z]` package dependencies for `ProjectReference` siblings with `HeadlessPinProjectReferenceVersions=true`.
+- Local builds leave the commit out (MinVer version, commit id, SourceLink), so a commit alone recompiles nothing and assemblies report `1.0.0`. CI, pack, and publish builds are stamped; `StampVersion=true` stamps any other build, including one followed by `pack --no-build` or `publish --no-build`.
 - Embedded symbols by default through `HeadlessSymbolFormat=embedded`.
 - Idle thread-pool spinning off in projects with `IsTestProject=true` only; a consumer's own `System.Threading.ThreadPool.UnfairSemaphoreSpinLimit` value wins.
 - Targeted removal of the conflicting reference-pack `System.Runtime` facade when `System.Runtime.Experimental` supplies its own facade.

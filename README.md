@@ -316,6 +316,7 @@ the listed default; explicit values win unless the behavior is identified as man
 | `EnableTestDumps` | `true` on CI and in AI-agent builds, otherwise unset | Adds the MTP `--crashdump` and `--hangdump` (10-minute timeout) arguments when `true`. Each extension relaunches the test host under a controller process, which costs about 0.2 s per run, so interactive local runs leave them off. An explicit value wins, including `false` in an agent build. |
 | `RunAnalyzersDuringBuild` | `true` | Set `false` in a local inner loop to compile without analyzers, about 40% faster; editor live analysis still reports findings. CI and AI-agent builds force it back to `true`. |
 | `RunAnalyzersDuringLiveAnalysis` | `true` | Set `false` locally to stop editor background analysis while builds still analyze. CI and AI-agent builds force it back to `true`. |
+| `StampVersion` | unset | Set `true` to stamp a local build with the commit. CI, pack, and publish builds are always stamped. See [Commit stamp in local builds](#commit-stamp-in-local-builds). |
 | `DisableSupportPackageInformation` | `false` | Set `true` to opt out of Headless package metadata and symbol policy. |
 | `SearchReadmeFileAbove` | `false` | Searches parent directories for a package README. |
 | `DisableReadme` | `false` | Prevents automatic package README discovery and packing. |
@@ -361,6 +362,38 @@ the CI and AI-agent re-assertion, so those builds would skip analyzers too.
 Keep editor background analysis scoped to open files: that is the default in Visual Studio and in
 VS Code (`dotnet.backgroundAnalysis.analyzerDiagnosticsScope`). In Rider, leave solution-wide
 analysis off on large solutions.
+
+A build that skipped analyzers does not hide findings from the next one: when the switch changes, the
+project recompiles, and its analyzers run.
+
+### Commit stamp in local builds
+
+A local build leaves the commit out of the assembly. The MinVer version, the commit id in
+`AssemblyInformationalVersion`, and the SourceLink file all change with every commit, so stamping them
+recompiles every project after each commit, amend, or rebase, although no source changed. A local
+assembly therefore reports version `1.0.0` (or the `Version` that the project sets), and its symbols
+point at local files.
+
+These builds keep the full stamp:
+
+- CI builds: a detected CI provider, or `ContinuousIntegrationBuild=true`
+- `dotnet pack` and `dotnet publish`
+- builds with `GeneratePackageOnBuild=true` or `DeployOnBuild=true`
+- any build with `StampVersion=true`
+
+Set `StampVersion=true` yourself in these cases, because the SDK cannot detect that the output ships:
+
+- A local `dotnet build` followed by `dotnet pack --no-build` or `dotnet publish --no-build`. Set it on the
+  build. Otherwise the package or the publish folder holds assemblies that report `1.0.0`.
+- `msbuild -t:Pack` or `msbuild -t:Publish`.
+- A local build with `GeneratePackageOnBuild=true` in one project. The projects it references are stamped
+  only if they see the property too, so set `StampVersion` in `Directory.Build.props`.
+
+`MinVerSkip`, `IncludeSourceRevisionInInformationalVersion`, and `EnableSourceLink` values that you set win
+over this policy, and `MinVerVersionOverride` still applies locally. As an [additional
+SDK](#3-additional-sdk), set `EnableSourceLink=true` in the project file: Headless cannot tell a value in
+`Directory.Build.props` from the .NET SDK's default there. Other versioning tools, such as
+Nerdbank.GitVersioning, are not affected and still change the version with each commit.
 
 ## CI, restore, and vulnerability policy
 
