@@ -14,4 +14,27 @@
       Value="true"
     />
   </ItemGroup>
+
+  <!--
+    An idle thread-pool worker spins before it sleeps, so that it can take new work without a wake-up. A
+    test host wakes and idles its workers constantly, and that spinning costs CPU on every test run. Every
+    other host keeps the .NET default, because in production the spin lowers latency.
+
+    The consumer's own value wins. Exclude covers an item from the project or Directory.Build.props, and an
+    item from Directory.Build.targets evaluates later and is written last. The .NET SDK lets any item
+    override runtimeconfig.template.json, so a template that names the option has to be detected here.
+  -->
+  <ItemGroup
+    Label="Test Host Thread Pool"
+    Condition="'$(IsTestProject)' == 'true'
+      and '$(IsTestHarnessProject)' != 'true'
+      and (!Exists('$(UserRuntimeConfig)')
+        or !$([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.Threading.ThreadPool.UnfairSemaphoreSpinLimit')))"
+  >
+    <RuntimeHostConfigurationOption
+      Include="System.Threading.ThreadPool.UnfairSemaphoreSpinLimit"
+      Exclude="@(RuntimeHostConfigurationOption)"
+      Value="0"
+    />
+  </ItemGroup>
 </Project>
