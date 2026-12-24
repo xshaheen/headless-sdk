@@ -43,9 +43,11 @@
     Unlisted transitive dependencies still compile normally (compiler errors, nullability, and
     source generators all run) without repeating analyzer passes that another shard or gate already
     covers. An empty or missing path is a no-op so ordinary builds keep the full mandatory baseline.
+    A BenchmarkDotNet runner ignores the list: its generic name (`gen`) can match a listed project.
   -->
   <PropertyGroup
     Condition="'$(HeadlessAnalyzeProjectsFile)' != ''
+      and '$(_HeadlessIsBenchmarkDotNetRunner)' != 'true'
       and '$(DesignTimeBuild)' != 'true'
       and '$(IsBuildTaskProject)' != 'true'"
   >

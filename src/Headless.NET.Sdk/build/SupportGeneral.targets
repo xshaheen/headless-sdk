@@ -6,7 +6,8 @@
     and turns analyzers and warnings-as-errors off, because nobody can fix a warning in its code: an
     async benchmark is called without an await (EPC13). The quality gate and the analyzer files leave
     that project alone. BenchmarkDotNet writes StartupObject in the project body, so only the targets
-    phase sees it. It is no opt-out for other projects: without that class they fail with CS1555.
+    phase sees it. It is no opt-out for other projects: an executable without that class fails with
+    CS1555, and a library with CS2017.
   -->
   <PropertyGroup
     Label="BenchmarkDotNet Runner"
