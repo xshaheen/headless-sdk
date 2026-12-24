@@ -28,7 +28,7 @@ A project that cannot change its SDK can reference the package:
 </Project>
 ```
 
-A PackageReference also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/consumption-modes.md#restore-bootstrap). Without it, the build can report warning HSDK001.
+A PackageReference also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md#restore-bootstrap). Without it, the build can report warning HSDK001.
 
 ## What it adds
 
@@ -38,6 +38,7 @@ A PackageReference also needs the [restore bootstrap](https://github.com/xshahee
 - NuGet audit checks direct and transitive dependencies. Its findings are warnings by default.
 - Executables are packed as .NET tools and run on newer major runtimes.
 - Packages embed their debug symbols.
+- `Copyright` defaults to `Copyright © <Company>`, without a build year.
 - Local builds leave the commit out of the assembly, so a new commit does not recompile every project.
 
 The package affects only the project that references it. Every project must set its target framework.
@@ -46,11 +47,11 @@ The other packages in the family cover [Web](https://www.nuget.org/packages/Head
 
 ## More information
 
-- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
-- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/properties.md)
-- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/analyzers.md)
-- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/ci-and-restore.md)
-- [Packaging and runtime defaults](https://github.com/xshaheen/headless-sdk/blob/main/docs/packaging.md)
+- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
+- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/properties.md)
+- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/analyzers.md)
+- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/ci-and-restore.md)
+- [Packaging and runtime defaults](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/packaging.md)
 
 ## License
 

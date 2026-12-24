@@ -250,7 +250,7 @@ public sealed class ContractConsumptionTests(HeadlessSdkPackageFixture fixture) 
     }
 
     // The Test SDK README's PackageReference example, copied as written with the restore
-    // bootstrap from docs/consumption-modes.md, must build. NuGet evaluates a project for restore with
+    // bootstrap from docs/llms/consumption-modes.md, must build. NuGet evaluates a project for restore with
     // ExcludeRestorePackageImports=true, so the package's OutputType=Exe default is invisible there;
     // the example declares it, or restore plans a library and skips the apphost pack. The build then
     // fails only for a target framework whose apphost the .NET SDK does not bundle, such as net8.0 on
@@ -266,7 +266,7 @@ public sealed class ContractConsumptionTests(HeadlessSdkPackageFixture fixture) 
             )
             .Replace("x.y.z", fixture.PackageVersion, StringComparison.Ordinal);
         var restoreBootstrap = ReadReadmeXmlBlock(
-            Path.Combine(repositoryRoot, "docs", "consumption-modes.md"),
+            Path.Combine(repositoryRoot, "docs", "llms", "consumption-modes.md"),
             "<Project>",
             "<NuGetAuditMode>"
         );

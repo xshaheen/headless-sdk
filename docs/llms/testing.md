@@ -2,6 +2,12 @@
 
 `Headless.NET.Sdk.Test` supports Microsoft Testing Platform only. It does not add `Microsoft.NET.Test.Sdk` or support VSTest.
 
+## Agent rules
+
+- Do not add `Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio`, or `coverlet.collector`. They belong to VSTest.
+- Do not reference the TRX, coverage, dump, retry, or hot-reload extension. The SDK supplies them.
+- Set `IsTestHarnessProject=true` on a shared test library. Do not turn off its test properties one at a time.
+
 ## Test project
 
 The project chooses its own test framework. This one uses xUnit v3:
@@ -81,3 +87,7 @@ Workers then wake more slowly, so a test that measures latency or throughput rep
 ```
 
 A value in the project, `Directory.Build.props`, `Directory.Build.targets`, or `runtimeconfig.template.json` overrides the SDK. Test harness libraries and all other projects keep the runtime default.
+
+## Verify
+
+Run `dotnet test`. The summary must count at least one test. A run that finds none fails, so a missing test adapter cannot pass unnoticed.

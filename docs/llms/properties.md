@@ -4,6 +4,11 @@ These properties are the supported way to configure the SDK. An empty value take
 
 Some policy is mandatory and has no property: the explicit target framework, the six analyzer packages and their configuration, the warning gate on CI, NuGet audit, and the versions of the test extensions.
 
+## Agent rules
+
+- Put a property that every project needs in `Directory.Build.props`, and a property for one project in its project file.
+- Leave a property out when you want its default. A copied default stops following the SDK.
+
 ## Compiler and language
 
 | Property | Default | Effect |
@@ -72,6 +77,8 @@ See [Packaging and runtime defaults](packaging.md).
 | `DisableReadme` | `false` | `true` leaves the README out of the package. |
 | `HeadlessPackageIconPath` | Unset | The path of an icon outside the project and solution directories. An explicit `PackageIcon` overrides it. |
 | `DisablePackageLogo` | `false` | `true` leaves `logo.png` out of the package. |
+| `Copyright` | `Copyright © <Company>` | Goes into the assembly and the package. Without a `Company`, it names `Authors`, then the assembly. |
+| `CopyrightYearStart` | Unset | Adds this year to the default `Copyright`: `2024` gives `Copyright © <Company> 2024`. |
 | `DisableSupportCopyright` | `false` | `true` stops the SDK from generating `Copyright`. |
 | `HeadlessSuppressNonPackablePackWarning` | `true` | `false` keeps Microsoft's warning about packing a project that is not packable. |
 
@@ -106,3 +113,11 @@ These defaults apply only to Web projects on GitHub Actions. See [Container imag
 | `DisableSupportEmbedBinlog` | `false` | `true` keeps configuration files out of binary logs. |
 
 The `HeadlessCopy*`, `HeadlessConfigFilesDir`, and `HeadlessOverwriteConfigFiles` properties are listed under [Configuration files](scaffolding.md#configuration-files).
+
+## Verify
+
+This command prints the value that the project sets for a property. An empty line means that nothing sets it, so the default in the table applies. For a project with several target frameworks, add `-p:TargetFramework=<tfm>`.
+
+```bash
+dotnet msbuild App.csproj -getProperty:BannedGuardClauseSymbols
+```

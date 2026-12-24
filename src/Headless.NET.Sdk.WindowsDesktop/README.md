@@ -15,7 +15,7 @@ Use the package version for `x.y.z`. A Windows Forms project sets `UseWindowsFor
 </Project>
 ```
 
-With a PackageReference, the project uses `Microsoft.NET.Sdk`, still sets `UseWPF` or `UseWindowsForms`, and also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/consumption-modes.md#restore-bootstrap). `Microsoft.NET.Sdk.WindowsDesktop` in the project's `Sdk` attribute reports NETSDK1137, which fails CI and AI-agent builds.
+With a PackageReference, the project uses `Microsoft.NET.Sdk`, still sets `UseWPF` or `UseWindowsForms`, and also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md#restore-bootstrap). `Microsoft.NET.Sdk.WindowsDesktop` in the project's `Sdk` attribute reports NETSDK1137, which fails CI and AI-agent builds.
 
 ## Windows desktop defaults
 
@@ -24,11 +24,11 @@ With a PackageReference, the project uses `Microsoft.NET.Sdk`, still sets `UseWP
 
 ## More information
 
-- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
-- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/properties.md)
-- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/analyzers.md)
-- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/ci-and-restore.md)
-- [Packaging and runtime defaults](https://github.com/xshaheen/headless-sdk/blob/main/docs/packaging.md)
+- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
+- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/properties.md)
+- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/analyzers.md)
+- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/ci-and-restore.md)
+- [Packaging and runtime defaults](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/packaging.md)
 
 ## License
 

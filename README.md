@@ -61,14 +61,14 @@ The project now builds without warnings.
 
 ## What changes in your build
 
-- **Warnings are errors on CI and in AI-agent builds.** A local build only warns. See [CI, restore, and AI-agent builds](docs/ci-and-restore.md).
-- **Six analyzer packages and every .NET analyzer category run.** You can change the severity of a rule in your `.editorconfig`, but you cannot remove the packages. See [Analyzers and banned APIs](docs/analyzers.md).
+- **Warnings are errors on CI and in AI-agent builds.** A local build only warns. See [CI, restore, and AI-agent builds](docs/llms/ci-and-restore.md).
+- **Six analyzer packages and every .NET analyzer category run.** You can change the severity of a rule in your `.editorconfig`, but you cannot remove the packages. See [Analyzers and banned APIs](docs/llms/analyzers.md).
 - **Some common APIs are banned.** The lists cover error-prone .NET APIs such as `DateTime.Now`, all of Newtonsoft.Json, and the .NET guard helpers. The guard message suggests `Headless.Checks`, which also has no license. You can turn off each list.
 - **Restore audits every dependency.** Vulnerabilities appear as warnings and never fail the build by default.
-- **Executables other than web apps pack as .NET tools and run on newer major runtimes.** Set `PackAsTool` or `RollForward` to change that. See [Packaging and runtime defaults](docs/packaging.md).
-- **Conventional test projects can see internals.** `Greeter` exposes its internals to `Greeter.Tests.Unit` and three similar names. See [Scaffolding and assembly metadata](docs/scaffolding.md).
+- **Executables other than web apps pack as .NET tools and run on newer major runtimes.** Set `PackAsTool` or `RollForward` to change that. See [Packaging and runtime defaults](docs/llms/packaging.md).
+- **Conventional test projects can see internals.** `Greeter` exposes its internals to `Greeter.Tests.Unit` and three similar names. See [Scaffolding and assembly metadata](docs/llms/scaffolding.md).
 
-[Properties](docs/properties.md) lists every supported setting and its default.
+[Properties](docs/llms/properties.md) lists every supported setting and its default.
 
 ## Choose a package
 
@@ -90,30 +90,35 @@ Each package contains the whole baseline, so a project needs only one of them.
 
 | Mode | Use it when |
 | --- | --- |
-| [Project SDK](docs/consumption-modes.md#project-sdk) | You start a project or can change its `Sdk` attribute. Prefer this mode. |
-| [`global.json` SDK](docs/consumption-modes.md#globaljson-sdk) | Several projects share one version. |
-| [Additional SDK](docs/consumption-modes.md#additional-sdk) | The project already uses another SDK that you want to keep. |
-| [PackageReference](docs/consumption-modes.md#packagereference) | You cannot change the project's SDK. This mode needs extra restore settings. |
-| [File-based app](docs/consumption-modes.md#file-based-app) | You run a single `.cs` file with the .NET 10 SDK or later. |
+| [Project SDK](docs/llms/consumption-modes.md#project-sdk) | You start a project or can change its `Sdk` attribute. Prefer this mode. |
+| [`global.json` SDK](docs/llms/consumption-modes.md#globaljson-sdk) | Several projects share one version. |
+| [Additional SDK](docs/llms/consumption-modes.md#additional-sdk) | The project already uses another SDK that you want to keep. |
+| [PackageReference](docs/llms/consumption-modes.md#packagereference) | You cannot change the project's SDK. This mode needs extra restore settings. |
+| [File-based app](docs/llms/consumption-modes.md#file-based-app) | You run a single `.cs` file with the .NET 10 SDK or later. |
 
 ## Support contract
 
 - The packages are tested with the .NET 10 and .NET 11 SDKs. The .NET SDK that you select decides which target frameworks build.
 - Every project must set its target framework.
-- All five consumption modes get the same build, pack, and analyzer policy. PackageReference also needs the [restore bootstrap](docs/consumption-modes.md#restore-bootstrap).
+- All five consumption modes get the same build, pack, and analyzer policy. PackageReference also needs the [restore bootstrap](docs/llms/consumption-modes.md#restore-bootstrap).
 - A package affects only the project that references it. The packages contain no `buildTransitive` assets.
 - Single-target and multi-target projects are both supported.
-- Quality policies are mandatory, except where [Properties](docs/properties.md) documents a setting. A local build may skip analyzers; CI and AI-agent builds always run them.
+- Quality policies are mandatory, except where [Properties](docs/llms/properties.md) documents a setting. A local build may skip analyzers; CI and AI-agent builds always run them.
+
+## Use it with AI agents
+
+`Headless.NET.Sdk` shares one agent guide with the rest of the Headless family. Copy [this block](https://github.com/xshaheen/headless-framework#using-headless-with-ai-agents) into the `AGENTS.md` or `CLAUDE.md` of your repository. It sends the agent to an index that links to the pages below.
 
 ## Reference
 
-- [Consumption modes](docs/consumption-modes.md)
-- [Properties](docs/properties.md)
-- [Analyzers and banned APIs](docs/analyzers.md)
-- [CI, restore, and AI-agent builds](docs/ci-and-restore.md)
-- [Testing](docs/testing.md) <a id="idle-thread-pool-workers-in-test-hosts"></a>
-- [Packaging and runtime defaults](docs/packaging.md)
-- [Scaffolding and assembly metadata](docs/scaffolding.md)
+- [Agent guide: tasks and rules](docs/llms/index.md)
+- [Consumption modes](docs/llms/consumption-modes.md)
+- [Properties](docs/llms/properties.md)
+- [Analyzers and banned APIs](docs/llms/analyzers.md)
+- [CI, restore, and AI-agent builds](docs/llms/ci-and-restore.md)
+- [Testing](docs/llms/testing.md) <a id="idle-thread-pool-workers-in-test-hosts"></a>
+- [Packaging and runtime defaults](docs/llms/packaging.md)
+- [Scaffolding and assembly metadata](docs/llms/scaffolding.md)
 - [Release notes](https://github.com/xshaheen/headless-sdk/releases)
 - [Build and publish this repository](CONTRIBUTING.md)
 

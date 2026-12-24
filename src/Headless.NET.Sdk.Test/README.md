@@ -48,7 +48,7 @@ With a PackageReference, the project must set `OutputType`, because NuGet restor
 </Project>
 ```
 
-This mode also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/consumption-modes.md#restore-bootstrap).
+This mode also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md#restore-bootstrap).
 
 ## Test defaults
 
@@ -59,14 +59,14 @@ This mode also needs the [restore bootstrap](https://github.com/xshaheen/headles
 - Analyzer rules that do not suit test code are off or relaxed.
 - Idle thread-pool workers sleep at once. This saves CPU but affects tests that measure latency.
 
-[Testing](https://github.com/xshaheen/headless-sdk/blob/main/docs/testing.md) explains these defaults, test harness libraries, and coverage for tools that run test assemblies directly.
+[Testing](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/testing.md) explains these defaults, test harness libraries, and coverage for tools that run test assemblies directly.
 
 ## More information
 
-- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
-- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/properties.md)
-- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/analyzers.md)
-- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/ci-and-restore.md)
+- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
+- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/properties.md)
+- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/analyzers.md)
+- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/ci-and-restore.md)
 
 ## License
 

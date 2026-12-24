@@ -28,20 +28,20 @@ A project that cannot change its SDK can reference the package:
 </Project>
 ```
 
-A PackageReference also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/consumption-modes.md#restore-bootstrap).
+A PackageReference also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md#restore-bootstrap).
 
 ## Web defaults
 
 - `IsPackable` is `false`.
 - `RollForward` keeps the .NET default, so a server does not start on an untested major runtime.
-- On GitHub Actions, the project gets container settings for `ghcr.io`, with one image for each project. See [Container images](https://github.com/xshaheen/headless-sdk/blob/main/docs/packaging.md#container-images). `DisableSupportWebContainer=true` removes them.
+- On GitHub Actions, the project gets container settings for `ghcr.io`, with one image for each project. See [Container images](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/packaging.md#container-images). `DisableSupportWebContainer=true` removes them.
 
 ## More information
 
-- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
-- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/properties.md)
-- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/analyzers.md)
-- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/ci-and-restore.md)
+- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
+- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/properties.md)
+- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/analyzers.md)
+- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/ci-and-restore.md)
 
 ## License
 

@@ -1,5 +1,11 @@
 # Packaging and runtime defaults
 
+## Agent rules
+
+- Set `Authors` and `Company` yourself. The SDK does not supply them.
+- Set `PackAsTool=false` on an executable that you want to pack as an ordinary package.
+- Set `StampVersion=true` on the build when you pack with `--no-build`. Otherwise, the assemblies report version `1.0.0`. See [Commit stamp in local builds](ci-and-restore.md#commit-stamp-in-local-builds).
+
 ## Package metadata
 
 For projects that are not test projects, the SDK adds repository metadata to the package. It also packs these files when it finds them:
@@ -9,7 +15,7 @@ For projects that are not test projects, the SDK adds repository metadata to the
 - A `LICENSE` or `LICENSE.txt` file
 - A `THIRD-PARTY-NOTICES` file (`.txt` or `.md`) in the project directory
 
-The SDK generates `Copyright` from `Company`, but never sets `Authors` or `Company`. The [property reference](properties.md#packages) lists the switches for each file.
+The SDK never sets `Authors` or `Company`. It generates `Copyright` from `Company`, then from `Authors`, then from the assembly name. The text has no build year, because a year from the clock would make one commit build different binaries in different years. `CopyrightYearStart` adds a fixed year. For a range, set `Copyright` yourself. The [property reference](properties.md#packages) lists the switches for each file.
 
 ## Symbols
 
@@ -77,3 +83,14 @@ On GitHub Actions, a Web project gets defaults for the .NET SDK's container publ
 **Strict JSON.** `HeadlessEnableStrictSystemTextJsonRuntimeDefaults=true` makes `System.Text.Json` respect required constructor parameters and nullable annotations, on `net9.0` and later. It is off by default because the switches affect the whole process and can break third-party serializers.
 
 **`System.Runtime.Experimental`.** When a project references this package, the SDK removes the conflicting `System.Runtime.dll` reference that comes with .NET. This correction is always on.
+
+## Verify
+
+Pack the project and list the contents of the package:
+
+```bash
+dotnet pack --output artifacts
+unzip -l 'artifacts/*.nupkg'
+```
+
+The list shows the README, the icon, the notices, and the SBOM that the package contains.

@@ -2,6 +2,12 @@
 
 A project can use a Headless SDK in five ways. The build, pack, and analyzer policy is the same in all of them. Examples use `x.y.z` for the package version and `Headless.NET.Sdk` for the package; every other family member works the same way unless a section says otherwise.
 
+## Agent rules
+
+- Keep the mode that the repository already uses. For a new project, prefer the project SDK, and take the version from `global.json` when several projects share it.
+- Do not combine modes in one project, such as a Headless project SDK and a `PackageReference` to a Headless SDK.
+- In PackageReference mode, add the [restore bootstrap](#restore-bootstrap) in the same change as the reference.
+
 ## Project SDK
 
 The project names the Headless SDK and its version:
@@ -184,3 +190,11 @@ Stable versions are on NuGet.org and need no extra feed. Builds that exist only 
 ```
 
 The mapping takes the Headless family from GitHub Packages and everything else from NuGet.org. Credentials belong in a NuGet credential provider or the CI secret store, never in this file.
+
+## Verify
+
+This command prints the package that the project uses. It prints an empty line when no Headless SDK is active. In PackageReference mode, restore the project first.
+
+```bash
+dotnet msbuild App.csproj -getProperty:HeadlessSdkName
+```

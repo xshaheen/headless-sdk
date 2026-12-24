@@ -1,5 +1,10 @@
 # Scaffolding and assembly metadata
 
+## Agent rules
+
+- Run the scaffold target only when the repository lacks these files. Do not set `HeadlessOverwriteConfigFiles=true` without permission, because it replaces the repository's own files.
+- Name test projects by the convention below to get access to internals. Do not add a second `InternalsVisibleTo` entry for a name that the SDK already covers.
+
 ## Configuration files
 
 The SDK can write starter `.editorconfig`, `.csharpierignore`, `.gitignore`, and `.gitattributes` files. It does so only when this target runs:
@@ -38,3 +43,11 @@ An unsigned project that is not a test project exposes its internals to four ass
 ## Assembly attributes
 
 Each assembly records the Headless SDK name and project type as `AssemblyMetadata`. It is also marked `CLSCompliant(false)`, unless `HeadlessEmitClsCompliantAttribute=false`.
+
+## Verify
+
+After you scaffold, `git status --short` lists the files that the target wrote. To check the friend assemblies of a project, print the items that the build uses:
+
+```bash
+dotnet msbuild App.csproj -getItem:InternalsVisibleTo
+```

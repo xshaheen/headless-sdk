@@ -20,7 +20,7 @@ Use the package version for `x.y.z`.
 
 The app must reference `Microsoft.AspNetCore.Components.WebAssembly`, as it does with Microsoft's SDK. Without it, the build fails with CS0234.
 
-With a Headless PackageReference, the project uses `Microsoft.NET.Sdk.BlazorWebAssembly` and also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/consumption-modes.md#restore-bootstrap).
+With a Headless PackageReference, the project uses `Microsoft.NET.Sdk.BlazorWebAssembly` and also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md#restore-bootstrap).
 
 ## Blazor WebAssembly defaults
 
@@ -29,10 +29,10 @@ With a Headless PackageReference, the project uses `Microsoft.NET.Sdk.BlazorWebA
 
 ## More information
 
-- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
-- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/properties.md)
-- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/analyzers.md)
-- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/ci-and-restore.md)
+- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
+- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/properties.md)
+- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/analyzers.md)
+- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/ci-and-restore.md)
 
 ## License
 

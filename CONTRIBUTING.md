@@ -44,9 +44,9 @@ Each pack needs a new version. The tests refuse a version that is already in the
 | `src/Headless.NET.Sdk.*/` | The wrapper for each project type |
 | `src/_shared/` | Packaging and metadata for the wrappers |
 | `tests/Headless.NET.Sdk.Tests.Integrations/` | Tests that pack the SDKs and build sample projects with them |
-| `docs/` | Reference pages |
+| `docs/llms/` | Reference pages, for people and for coding agents |
 
-A pull request that changes behavior also changes the matching page in `docs/` and the README of each affected package.
+A pull request that changes behavior also changes the matching page in `docs/llms/` and the README of each affected package.
 
 ## Publish
 

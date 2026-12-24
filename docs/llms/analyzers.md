@@ -2,6 +2,12 @@
 
 The SDK turns on nullable reference types, implicit usings, the latest C# version, deterministic output, and code-style enforcement. It sets `AnalysisLevel=latest-all`, which enables every .NET analyzer category.
 
+## Agent rules
+
+- Change a severity in the repository's `.editorconfig`, not with `NoWarn` and not by removing a package.
+- Suppress a single false positive with `#pragma warning disable` and write the reason on that line.
+- Do not copy the SDK's severities into `.editorconfig`. A copied line keeps its old value after an upgrade.
+
 ## Analyzer packages
 
 Every project gets these six packages as private, implicit references:
@@ -43,11 +49,18 @@ These rules are also off or reduced:
 | VSTHRD002 | Suggestion | Most synchronous waits it finds are deliberate. |
 | CA2000, CA5390, CA5403 | Off in test and test-harness projects | Their data-flow analysis is slow. A real key or certificate committed in test code is therefore not reported. |
 
-The comment beside each `none` entry in [`Headless.NET.Sdk.Analyzers.editorconfig`](../src/Headless.NET.Sdk/configurations/Headless.NET.Sdk.Analyzers.editorconfig) gives the reason or the rule that replaces it.
+The comment beside each `none` entry in [`Headless.NET.Sdk.Analyzers.editorconfig`](../../src/Headless.NET.Sdk/configurations/Headless.NET.Sdk.Analyzers.editorconfig) gives the reason or the rule that replaces it.
 
 ### CA2000 call depth
 
-CA2000 follows a disposable object through two method calls instead of the analyzer's default of three. This is faster, but it misses a leak that shows only through a longer chain of factory methods. These `.editorconfig` lines restore the default:
+CA2000 follows a disposable object through a chain of method calls. The analyzer's default depth is three. The SDK uses a shorter search, because this rule is one of the slowest:
+
+| Build | Depth |
+| --- | --- |
+| Local build, editor | 1 |
+| CI, AI-agent build | 2 |
+
+A leak behind two factory methods therefore appears first on CI. The command under [Verify](ci-and-restore.md#verify) on the CI page shows it on your machine. A leak behind a longer chain is not reported. These `.editorconfig` lines restore the analyzer's default in every build:
 
 ```ini
 [*.cs]
@@ -72,9 +85,9 @@ Three lists are on by default. A banned call reports RS0030.
 
 | List | Bans | Turn it off with |
 | --- | --- | --- |
-| [General](../src/Headless.NET.Sdk/configurations/BannedSymbols.txt) | Error-prone .NET APIs, such as `DateTime.Now` | `IncludeDefaultBannedSymbols=false` |
-| [Newtonsoft.Json](../src/Headless.NET.Sdk/configurations/BannedSymbols.NewtonsoftJson.txt) | Newtonsoft.Json APIs | `BannedNewtonsoftJsonSymbols=false` |
-| [Guard clauses](../src/Headless.NET.Sdk/configurations/BannedSymbols.GuardClauses.txt) | `ArgumentNullException.ThrowIfNull`, `ArgumentException.ThrowIfNullOrEmpty` and `ThrowIfNullOrWhiteSpace`, every `ArgumentOutOfRangeException.ThrowIf*`, and `ObjectDisposedException.ThrowIf` | `BannedGuardClauseSymbols=false` |
+| [General](../../src/Headless.NET.Sdk/configurations/BannedSymbols.txt) | Error-prone .NET APIs, such as `DateTime.Now` | `IncludeDefaultBannedSymbols=false` |
+| [Newtonsoft.Json](../../src/Headless.NET.Sdk/configurations/BannedSymbols.NewtonsoftJson.txt) | Newtonsoft.Json APIs | `BannedNewtonsoftJsonSymbols=false` |
+| [Guard clauses](../../src/Headless.NET.Sdk/configurations/BannedSymbols.GuardClauses.txt) | `ArgumentNullException.ThrowIfNull`, `ArgumentException.ThrowIfNullOrEmpty` and `ThrowIfNullOrWhiteSpace`, every `ArgumentOutOfRangeException.ThrowIf*`, and `ObjectDisposedException.ThrowIf` | `BannedGuardClauseSymbols=false` |
 
 `DisableSupportBannedSymbols=true` turns off all three. The analyzer package stays, so a project can still use its own lists.
 
@@ -109,3 +122,13 @@ The property belongs in `Directory.Build.props` or in a file that it imports. CI
 When the setting changes, the project recompiles and its analyzers run, so a skipped build does not hide findings from the next one.
 
 Editor analysis is fastest when it covers only open files. That is the default in Visual Studio and in VS Code (`dotnet.backgroundAnalysis.analyzerDiagnosticsScope`). In Rider, the matching choice is to leave solution-wide analysis off.
+
+## Verify
+
+Rebuild without the incremental check, so that every analyzer runs again:
+
+```bash
+dotnet build --no-incremental
+```
+
+The change is done when the build reports no warnings and no errors.

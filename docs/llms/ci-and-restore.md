@@ -1,5 +1,11 @@
 # CI, restore, and AI-agent builds
 
+## Agent rules
+
+- Do not set `HeadlessIsLlmContext=false` or `ContinuousIntegrationBuild=false` to get past an error. Fix the warning behind it.
+- When you change a package reference in a repository that has lock files, restore and commit every changed `packages.lock.json`. CI rejects a stale one.
+- Treat an NU1901 to NU1904 warning as a finding to report or to fix with an upgrade. Do not suppress it.
+
 ## CI builds
 
 The SDK detects common CI providers from their environment variables. `ContinuousIntegrationBuild=true` turns on the same behavior anywhere else.
@@ -62,3 +68,13 @@ The SDK cannot detect that the output of these commands ships, so they need `Sta
 - A local build where only one project sets `GeneratePackageOnBuild=true`. The property goes in `Directory.Build.props`, so that the referenced projects see it too.
 
 A project's own `MinVerSkip`, `IncludeSourceRevisionInInformationalVersion`, and `EnableSourceLink` values override this behavior, and `MinVerVersionOverride` still applies. In [additional SDK](consumption-modes.md#additional-sdk) mode, `EnableSourceLink=true` works only in the project file. Other versioning tools, such as Nerdbank.GitVersioning, are not affected.
+
+## Verify
+
+This command applies the CI policy on your machine:
+
+```bash
+dotnet build --no-incremental -p:ContinuousIntegrationBuild=true
+```
+
+The build must report no errors.

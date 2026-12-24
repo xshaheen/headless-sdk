@@ -4,10 +4,10 @@
 
 **headless-sdk** builds the Headless MSBuild SDK family: `Headless.NET.Sdk` plus its `.Web`, `.Test`, `.Razor`, `.BlazorWebAssembly`, and `.WindowsDesktop` satellites. The packages ship no compiled code, only MSBuild props and targets, injected analyzer configs, banned-symbol lists, and scaffold files. Any .NET repository can consume them. headless-framework is one consumer: it pins a version in `global.json`, so a change here reaches it only after a release and a pin bump.
 
-The product is the consumer contract, and the README's **Support contract** section is its source of truth. `docs/` holds the detail behind it, one page per topic. Read both before you change anything under `src/`. Two consequences guide most decisions:
+The product is the consumer contract, and the README's **Support contract** section is its source of truth. `docs/llms/` holds the detail behind it, one page per topic. Read both before you change anything under `src/`. Two consequences guide most decisions:
 
 - **Every consumption mode is first-class.** A change must behave the same under PackageReference and MSBuild-SDK consumption, in single- and multi-targeting builds, and for every satellite. Prove it with a consumer-build test, not by reading the targets.
-- **Policies are not consumer knobs.** Analyzer infrastructure and quality gates stay on. Add an opt-out only where `docs/properties.md` already documents one, such as the banned-symbol lists. The local inner-loop switches `RunAnalyzersDuringBuild` and `RunAnalyzersDuringLiveAnalysis` are honored only outside CI and AI-agent builds, which force them back on.
+- **Policies are not consumer knobs.** Analyzer infrastructure and quality gates stay on. Add an opt-out only where `docs/llms/properties.md` already documents one, such as the banned-symbol lists. The local inner-loop switches `RunAnalyzersDuringBuild` and `RunAnalyzersDuringLiveAnalysis` are honored only outside CI and AI-agent builds, which force them back on.
 
 ## Where a change lands
 
@@ -25,7 +25,7 @@ A change that works in the one consumer build you tried is often wrong in the ot
 - **Shipped policy files.** Severities in the injected editorconfigs (plus the regenerated root `.editorconfig` and `AnalyzerRulesAtPackageDefaults.txt`), the `BannedSymbols*.txt` lists and their opt-out properties, and the scaffold templates.
 - **Build contexts.** Local, CI (`ContinuousIntegrationBuild`: warnings as errors, locked restore), and AI-agent builds (`SupportDetectLlmContext.props`).
 - **Platforms.** Linux shards, Windows smoke (`WindowsDesktop`), and macOS smoke, which runs only in Publish.
-- **Docs.** The README's Support contract, the matching page in `docs/`, and the package README of each satellite touched.
+- **Docs.** The README's Support contract, the matching page in `docs/llms/`, and the package README of each satellite touched. See [Documentation](#documentation).
 
 ## Build and test
 
@@ -49,6 +49,22 @@ Use the `make` targets; `make help` lists them. A fresh clone or worktree needs 
 - **Version pins move together.** A tool or analyzer version appears in `Directory.Packages.props`, in the shipped props that expose it, and in `tests/Headless.NET.Sdk.TestToolVersions.Anchor`. The anchor exists only so that Dependabot opens bump PRs. `VersionConsistencyTests` fails when the three disagree.
 - **Test names** use `should_{action}_{expected}_when_{condition}`.
 - **Tests never wait on time.** `tests/BannedSymbols.Tests.txt` bans sleeps, `Task.Delay`, `Stopwatch`, and clock reads in test code (RS0030, an error); banned APIs inside a consumer-source string are not test code and are unaffected. A line that truly depends on real time suppresses RS0030 with the reason on the pragma: `#pragma warning disable RS0030 // wall-clock: <why>` or `// real-wait: <why>`. `TestDisciplineTests` (in `make test-static`) fails on a suppression without one, on an unconditional skip that names no issue (`#123` or a URL), and on a `Timeout` on `[Fact]` or `[Theory]`. A platform skip uses `Assert.SkipUnless(<capability>, <why>)`.
+
+## Documentation
+
+`docs/llms/` is the consumer contract. Its reader is a coding agent, or a person, in a repository that uses the packages. That reader has the installed package and its own project files, but none of this repository's source, tests, or history. Keep contributor rules in this file.
+
+| Surface | Owns |
+| --- | --- |
+| `docs/llms/index.md` | Task routing, and the rules that hold for every task |
+| `docs/llms/<topic>.md` | Behavior, defaults, and the way to change them, with agent rules and a Verify step |
+| `src/*/README.md` | What one package adds, one example, and links to the pages |
+| `README.md` | Evaluation, the quick start, and the Support contract |
+
+- **Each fact lives on one surface.** The others link to it. A property's row in `docs/llms/properties.md` is its only definition.
+- **Keep one agent guide for the family.** The block that applications copy, and the index that it opens, live in headless-framework (`README.md` and `docs/llms/index.md`). Link to them; do not add a second block here. When you add, rename, or remove a package or a page, update that index too.
+- **Keep the anchors that shipped packages link to:** `consumption-modes.md#hsdk001`, and the `<a id>` anchors in `README.md`.
+- **Build every example you change** as a consumer project, in a local build and with `CI=true`.
 
 ## CI and releases
 
