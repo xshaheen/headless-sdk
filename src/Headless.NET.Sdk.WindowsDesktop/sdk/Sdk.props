@@ -16,6 +16,16 @@
     Sdk="Microsoft.NET.Sdk.WindowsDesktop"
     Condition="'$(_HeadlessMustImportMicrosoftNETSdk)' == 'true' and '$(FileBasedProgram)' != 'true'"
   />
+  <!--
+    NETSDK1137 tells the author to replace Microsoft.NET.Sdk.WindowsDesktop with Microsoft.NET.Sdk,
+    but this package made that import, so the author cannot act on it, and CI and AI-agent builds
+    turn it into an error. .NET Framework and .NET Core 3.x projects still need the import. The .NET
+    SDK reads this marker only for that warning. It stays set when the project names the
+    WindowsDesktop SDK itself, because that author can act on the warning.
+  -->
+  <PropertyGroup Condition="'$(_HeadlessMustImportMicrosoftNETSdk)' == 'true'">
+    <_MicrosoftWindowsDesktopSdkImported />
+  </PropertyGroup>
   <!-- File apps cannot author WPF or WinForms project items. Importing WindowsDesktop would only
        emit NETSDK1137/NETSDK1106, so preserve the Headless identity over the base SDK. -->
   <Import
