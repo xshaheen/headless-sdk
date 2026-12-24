@@ -167,7 +167,47 @@ public sealed class ContractTargetFrameworksTests(HeadlessSdkPackageFixture fixt
     }
 
     [Theory]
+    [InlineData("project-sdk", "-p:ContinuousIntegrationBuild=true")]
+    [InlineData("additional-sdk", "-p:ContinuousIntegrationBuild=true")]
+    [InlineData("package-reference", "-p:ContinuousIntegrationBuild=true")]
+    [InlineData("package-reference", "-p:HeadlessIsLlmContext=true")]
+    public async Task should_keep_exempt_msbuild_warnings_as_warnings_in_outer_and_inner_builds(
+        string consumptionMode,
+        string gate
+    )
+    {
+        // Tasks report these codes to MSBuild, which reads its own copy of the exemption list. The outer build of
+        // a multi-targeting project never makes that copy, and a package's targets load after it is made.
+        await using var project = await CreateExecutableAsync(
+            fixture,
+            consumptionMode,
+            "Headless.NET.Sdk",
+            "net9.0;net10.0",
+            "<NuGetAuditMode>all</NuGetAuditMode>",
+            """
+            <Target Name="ReportInner" BeforeTargets="CoreCompile">
+              <Warning Code="NETSDK1138" Text="Inner" />
+              <Warning Code="NETSDK1238" Text="Inner" />
+            </Target>
+            <Target Name="ReportOuter" BeforeTargets="DispatchToInnerBuilds">
+              <Warning Code="NU5100" Text="Outer" />
+            </Target>
+            """
+        );
+
+        var result = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} {gate} -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+
+        Assert.True(result.ExitCode == 0, result.Output);
+        Assert.Contains("warning NETSDK1138", result.Output, StringComparison.Ordinal);
+        Assert.Contains("warning NETSDK1238", result.Output, StringComparison.Ordinal);
+        Assert.Contains("warning NU5100", result.Output, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData(false, "-p:CI=true")]
+    [InlineData(true, "-p:CI=true")]
     [InlineData(false, "-p:HeadlessIsLlmContext=true")]
     [InlineData(false, "-p:TreatWarningsAsErrors=true")]
     [InlineData(true, "-p:TreatWarningsAsErrors=true")]

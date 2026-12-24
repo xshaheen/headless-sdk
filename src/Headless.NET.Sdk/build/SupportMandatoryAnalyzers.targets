@@ -1,6 +1,6 @@
 <Project>
   <!-- The named Headless quality baseline is authoritative after the consumer project body. -->
-  <PropertyGroup Condition="'$(IsBuildTaskProject)' != 'true'">
+  <PropertyGroup Condition="'$(_HeadlessOwnsAnalyzerSwitches)' == 'true'">
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>

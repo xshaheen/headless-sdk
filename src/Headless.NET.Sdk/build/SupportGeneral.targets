@@ -9,7 +9,7 @@
     <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
     <MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
     <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);NETSDK1138;$(_HeadlessNuGetWarningsNotAsErrors)</WarningsNotAsErrors>
+    <_HeadlessWarningsNotAsErrors>NETSDK1138;$(_HeadlessNuGetWarningsNotAsErrors)</_HeadlessWarningsNotAsErrors>
   </PropertyGroup>
 
   <!--
@@ -19,7 +19,7 @@
     on, so no build may fail on it, a local TreatWarningsAsErrors=true build included.
   -->
   <PropertyGroup Label="SDK Status Findings">
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);NETSDK1238;NETSDK1239;NETSDK1240</WarningsNotAsErrors>
+    <_HeadlessWarningsNotAsErrors>$(_HeadlessWarningsNotAsErrors);NETSDK1238;NETSDK1239;NETSDK1240</_HeadlessWarningsNotAsErrors>
   </PropertyGroup>
 
   <!--
@@ -34,7 +34,20 @@
     Condition=" '$(_HeadlessEnforceQualityGate)' == 'true'
       and ('$(IsTestProject)' == 'true' or '$(IsTestHarnessProject)' == 'true') "
   >
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS8604</WarningsNotAsErrors>
+    <_HeadlessWarningsNotAsErrors>$(_HeadlessWarningsNotAsErrors);CS8604</_HeadlessWarningsNotAsErrors>
+  </PropertyGroup>
+
+  <!--
+    The compiler and NuGet read WarningsNotAsErrors, and MSBuild reads its own copy for warnings that
+    targets and tasks report. Microsoft.Common.CurrentVersion.targets makes that copy, but it runs before
+    this file under PackageReference consumption, and never in the outer build of a multi-targeting
+    project. Both lists are therefore set here. The copy starts from the consumer's list, as Microsoft's does.
+  -->
+  <PropertyGroup Label="Warnings That Never Fail A Build">
+    <MSBuildWarningsNotAsErrors Condition=" '$(MSBuildWarningsNotAsErrors)' == '' "
+      >$(WarningsNotAsErrors)</MSBuildWarningsNotAsErrors>
+    <MSBuildWarningsNotAsErrors>$(MSBuildWarningsNotAsErrors);$(_HeadlessWarningsNotAsErrors)</MSBuildWarningsNotAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);$(_HeadlessWarningsNotAsErrors)</WarningsNotAsErrors>
   </PropertyGroup>
 
   <!--

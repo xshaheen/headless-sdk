@@ -314,6 +314,43 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
         Assert.Contains("rollForward", await ReadRuntimeConfigAsync(ordinary), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task should_keep_the_analyzer_infrastructure_choice_of_a_benchmarkdotnet_runner()
+    {
+        const string AnalyzersOff = "<EnableNETAnalyzers>false</EnableNETAnalyzers>";
+        await using var runner = await CreateBenchmarkRunnerAsync(
+            "project-sdk",
+            isRunner: true,
+            warningProperty: AnalyzersOff
+        );
+        await using var ordinary = await CreateBenchmarkRunnerAsync(
+            "project-sdk",
+            isRunner: false,
+            warningProperty: AnalyzersOff
+        );
+
+        Assert.Equal("false", await EvaluatePropertyAsync(runner, "EnableNETAnalyzers", ""));
+        Assert.Equal("true", await EvaluatePropertyAsync(ordinary, "EnableNETAnalyzers", ""));
+    }
+
+    [Fact]
+    public async Task should_keep_the_warning_gate_when_a_project_claims_to_be_generated()
+    {
+        await using var project = await CreateBenchmarkRunnerAsync(
+            "project-sdk",
+            isRunner: false,
+            warningProperty: "<_HeadlessIsGeneratedProject>true</_HeadlessIsGeneratedProject>"
+        );
+
+        var gate = await EvaluatePropertyAsync(
+            project,
+            "MSBuildTreatWarningsAsErrors",
+            "-p:ContinuousIntegrationBuild=true"
+        );
+
+        Assert.Equal("true", gate);
+    }
+
     private static Task<string> ReadRuntimeConfigAsync(ConsumerProject project)
     {
         var path = Assert.Single(
