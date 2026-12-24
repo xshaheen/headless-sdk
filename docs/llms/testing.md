@@ -7,6 +7,7 @@
 - Do not add `Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio`, or `coverlet.collector`. They belong to VSTest.
 - Do not reference the TRX, coverage, dump, retry, or hot-reload extension. The SDK supplies them.
 - Set `IsTestHarnessProject=true` on a shared test library. Do not turn off its test properties one at a time.
+- Set `HeadlessMultiHostTestRuntime=true` only on a test project that starts several application hosts in one process. Do not set it for a whole repository.
 
 ## Test project
 
@@ -87,6 +88,49 @@ Workers then wake more slowly, so a test that measures latency or throughput rep
 ```
 
 A value in the project, `Directory.Build.props`, `Directory.Build.targets`, or `runtimeconfig.template.json` overrides the SDK. Test harness libraries and all other projects keep the runtime default.
+
+## Several hosts in one test process
+
+An integration suite can start one application host for each parallel test collection. The .NET defaults suit such a process badly. The workstation garbage collector stops all the hosts at once, and often. The runtime also optimizes a hot method only after 100 ms in which no new method runs, and several hosts rarely leave such a pause.
+
+This property, which is off by default, selects better settings:
+
+```xml
+<PropertyGroup>
+  <HeadlessMultiHostTestRuntime>true</HeadlessMultiHostTestRuntime>
+</PropertyGroup>
+```
+
+It adds these options to the built `runtimeconfig.json` of a project with `IsTestProject=true`. The .NET 8, 9, 10, and 11 runtimes read all five.
+
+| Option | Value | Reason |
+| --- | --- | --- |
+| `System.GC.Server` | `true` | Gives shorter pauses for all hosts. |
+| `System.GC.HeapCount` | `4` | Uses less memory than one heap for each processor. |
+| `System.GC.NoAffinitize` | `true` | Stops a fixed heap count from pinning the collector to the first four processors, where a second test run would pin its own. |
+| `System.Runtime.TieredCompilation.CallCountingDelayMs` | `0` | Counts calls from the start, without waiting for a pause. |
+| `System.Runtime.TieredCompilation.CallCountThreshold` | `100` | Does not recompile code that a test calls only a few dozen times. The runtime default is `30`. |
+
+**When to use it.** Two suites with several hosts in one process were measured on macOS with .NET 10:
+
+- Server garbage collection with four heaps cut the total pause of one full suite from 45.5 to 3.2 seconds. Its peak memory rose from 2.5 to 3.2 GB. Each figure is from one run.
+- The two tiered-compilation options cut the median CPU time of the other suite's test process from 589 to 453 seconds. The runs ranged from 559 to 625 seconds before and from 369 to 558 after, and not all of them were paired.
+
+A repository of many single-host test projects gained nothing from the call-counting delay. The effect on Linux is not measured. The extra memory multiplies when many test projects run at once, so measure your own suite before you keep the property.
+
+**Change one option.** Your own value wins for each option, and the others keep the values above. Set it in the project, `Directory.Build.props`, `Directory.Build.targets`, or `runtimeconfig.template.json`:
+
+```xml
+<PropertyGroup>
+  <ServerGarbageCollection>false</ServerGarbageCollection>
+</PropertyGroup>
+
+<ItemGroup>
+  <RuntimeHostConfigurationOption Include="System.GC.HeapCount" Value="8" />
+</ItemGroup>
+```
+
+Use the `ServerGarbageCollection` property for `System.GC.Server` in a Web project. The Web SDK already sets that property to `true`, and .NET lets the property override both a `System.GC.Server` item and the template.
 
 ## Verify
 

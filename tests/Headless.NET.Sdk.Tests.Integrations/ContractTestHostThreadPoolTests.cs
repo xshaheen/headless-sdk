@@ -18,9 +18,6 @@ public sealed class ContractTestHostThreadPoolTests(HeadlessSdkPackageFixture fi
 {
     private const string SpinLimitOption = "System.Threading.ThreadPool.UnfairSemaphoreSpinLimit";
 
-    // Any executable produces a runtimeconfig.json, so the consumers need no test framework.
-    private const string EntryPoint = "return 0;";
-
     [Theory]
     [InlineData("project-sdk", false)]
     [InlineData("project-sdk", true)]
@@ -37,12 +34,13 @@ public sealed class ContractTestHostThreadPoolTests(HeadlessSdkPackageFixture fi
     {
         var frameworks = multiTargeting ? new[] { "net8.0", "net10.0" } : ["net10.0"];
         await using var project = await CreateExecutableAsync(
+            fixture,
             consumptionMode,
             "Headless.NET.Sdk.Test",
             string.Join(';', frameworks)
         );
 
-        await BuildAsync(project);
+        await BuildExecutableAsync(project);
 
         foreach (var framework in frameworks)
         {
@@ -56,13 +54,14 @@ public sealed class ContractTestHostThreadPoolTests(HeadlessSdkPackageFixture fi
     public async Task should_disable_idle_worker_spinning_when_another_sdk_sets_is_test_project(string packageId)
     {
         await using var project = await CreateExecutableAsync(
+            fixture,
             "project-sdk",
             packageId,
             "net10.0",
             properties: "<IsTestProject>true</IsTestProject>"
         );
 
-        await BuildAsync(project);
+        await BuildExecutableAsync(project);
 
         Assert.Equal("0", await ReadSpinLimitAsync(project, "net10.0"));
     }
@@ -79,6 +78,7 @@ public sealed class ContractTestHostThreadPoolTests(HeadlessSdkPackageFixture fi
     )
     {
         await using var project = await CreateExecutableAsync(
+            fixture,
             "project-sdk",
             packageId,
             targetFramework,
@@ -93,9 +93,14 @@ public sealed class ContractTestHostThreadPoolTests(HeadlessSdkPackageFixture fi
     {
         Assert.SkipUnless(TestRepository.ConsumerSdkMajor >= 11, "net11.0 consumers need the .NET 11 SDK.");
 
-        await using var project = await CreateExecutableAsync("project-sdk", "Headless.NET.Sdk.Test", "net11.0");
+        await using var project = await CreateExecutableAsync(
+            fixture,
+            "project-sdk",
+            "Headless.NET.Sdk.Test",
+            "net11.0"
+        );
 
-        await BuildAsync(project);
+        await BuildExecutableAsync(project);
 
         Assert.Equal("0", await ReadSpinLimitAsync(project, "net11.0"));
     }
@@ -144,9 +149,9 @@ public sealed class ContractTestHostThreadPoolTests(HeadlessSdkPackageFixture fi
         string packageId
     )
     {
-        await using var project = await CreateExecutableAsync(consumptionMode, packageId, "net10.0");
+        await using var project = await CreateExecutableAsync(fixture, consumptionMode, packageId, "net10.0");
 
-        await BuildAsync(project);
+        await BuildExecutableAsync(project);
 
         Assert.Null(await ReadSpinLimitAsync(project, "net10.0"));
     }
@@ -164,6 +169,7 @@ public sealed class ContractTestHostThreadPoolTests(HeadlessSdkPackageFixture fi
     )
     {
         await using var project = await CreateExecutableAsync(
+            fixture,
             consumptionMode,
             packageId,
             "net10.0",
@@ -177,7 +183,7 @@ public sealed class ContractTestHostThreadPoolTests(HeadlessSdkPackageFixture fi
         );
         File.Delete(Path.Combine(project.RootDirectory, "Program.cs"));
 
-        await BuildAsync(project);
+        await BuildExecutableAsync(project);
 
         Assert.Null(await ReadSpinLimitAsync(project, "net10.0"));
     }
@@ -202,6 +208,7 @@ public sealed class ContractTestHostThreadPoolTests(HeadlessSdkPackageFixture fi
             </ItemGroup>
             """;
         await using var project = await CreateExecutableAsync(
+            fixture,
             consumptionMode,
             "Headless.NET.Sdk.Test",
             "net10.0",
@@ -221,7 +228,7 @@ public sealed class ContractTestHostThreadPoolTests(HeadlessSdkPackageFixture fi
             );
         }
 
-        await BuildAsync(project, "-warnaserror");
+        await BuildExecutableAsync(project, "-warnaserror");
 
         Assert.Equal("35", await ReadSpinLimitAsync(project, "net10.0"));
 
@@ -234,85 +241,6 @@ public sealed class ContractTestHostThreadPoolTests(HeadlessSdkPackageFixture fi
                 : ["35"];
             Assert.Equal(expected, await EvaluateSpinLimitItemsAsync(project));
         }
-    }
-
-    private async Task<ConsumerProject> CreateExecutableAsync(
-        string consumptionMode,
-        string packageId,
-        string targetFrameworks,
-        string properties = "",
-        string items = ""
-    )
-    {
-        var project = await ConsumerProject.CreateAsync(
-            fixture.PackageVersion,
-            fixture.PackageSourceDirectory,
-            includePackageReference: false
-        );
-        var microsoftSdk = packageId switch
-        {
-            "Headless.NET.Sdk.Web" => "Microsoft.NET.Sdk.Web",
-            _ => "Microsoft.NET.Sdk",
-        };
-        var (sdk, header) = consumptionMode switch
-        {
-            "project-sdk" => ($"{packageId}/{fixture.PackageVersion}", ""),
-            "global-json" => (packageId, ""),
-            "additional-sdk" => (microsoftSdk, $"""<Sdk Name="{packageId}" Version="{fixture.PackageVersion}" />"""),
-            "package-reference" => (
-                microsoftSdk,
-                $"""
-                <ItemGroup>
-                  <PackageReference Include="{packageId}" Version="{fixture.PackageVersion}" PrivateAssets="all" />
-                </ItemGroup>
-                """
-            ),
-            _ => throw new ArgumentOutOfRangeException(nameof(consumptionMode), consumptionMode, message: null),
-        };
-        var frameworkProperty = targetFrameworks.Contains(';', StringComparison.Ordinal)
-            ? "TargetFrameworks"
-            : "TargetFramework";
-        await WriteProjectAsync(
-            project,
-            $"""
-            <Project Sdk="{sdk}">
-              {header}
-              <PropertyGroup>
-                <{frameworkProperty}>{targetFrameworks}</{frameworkProperty}>
-                <OutputType>Exe</OutputType>
-                {properties}
-              </PropertyGroup>
-              {items}
-            </Project>
-            """,
-            new Dictionary<string, string>(StringComparer.Ordinal) { ["Program.cs"] = EntryPoint }
-        );
-
-        if (string.Equals(consumptionMode, "global-json", StringComparison.Ordinal))
-        {
-            await File.WriteAllTextAsync(
-                Path.Combine(project.RootDirectory, "global.json"),
-                $$"""
-                {
-                  {{TestRepository.ConsumerSdkPinJson}}
-                  "msbuild-sdks": { "{{packageId}}": "{{fixture.PackageVersion}}" }
-                }
-                """,
-                Encoding.UTF8,
-                TestContext.Current.CancellationToken
-            );
-        }
-
-        return project;
-    }
-
-    private static async Task BuildAsync(ConsumerProject project, string additionalArguments = "")
-    {
-        var result = await project.RunDotNetAsync(
-            $"build {Quote(project.ProjectFilePath)} {additionalArguments} -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
-        );
-
-        Assert.True(result.ExitCode == 0, result.Output);
     }
 
     private static async Task<string?[]> EvaluateSpinLimitItemsAsync(ConsumerProject project)

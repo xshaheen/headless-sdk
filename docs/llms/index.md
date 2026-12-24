@@ -29,6 +29,6 @@ This index covers the build SDK only. The [Headless agent guide](https://raw.git
 | Look up a property, its default, and its effect | [Properties](properties.md) |
 | Change a rule severity, allow a banned API, fix NU1009 for an analyzer, or speed up local builds | [Analyzers and banned APIs](analyzers.md) |
 | Explain a build that passes locally and fails on CI, change the NuGet audit gate, use lock files, or stamp a local build with its commit | [CI, restore, and AI-agent builds](ci-and-restore.md) |
-| Create a test project or a shared test library, collect coverage, or fix a test run that VSTest rejects | [Testing](testing.md) |
+| Create a test project or a shared test library, collect coverage, tune a test process that starts several hosts, or fix a test run that VSTest rejects | [Testing](testing.md) |
 | Set package metadata, symbols, an SBOM, or exact sibling versions; fix HSDK002; publish a container; change `RollForward` | [Packaging and runtime defaults](packaging.md) |
 | Write starter configuration files, or change `InternalsVisibleTo` and assembly attributes | [Scaffolding and assembly metadata](scaffolding.md) |

@@ -37,4 +37,60 @@
       Value="0"
     />
   </ItemGroup>
+
+  <!--
+    For a test process that starts several application hosts. Server GC with four heaps pauses all of them
+    less often. A fixed heap count otherwise pins the GC threads to the first processors, where a second run
+    pins its own, so NoAffinitize goes with it. A zero call-counting delay optimizes hot methods without a
+    quiet 100 ms, which several hosts rarely leave. The higher threshold then skips code that a test calls
+    only a few dozen times.
+
+    The consumer's own value wins for each option on its own, as for the thread pool above. Server GC is an
+    item here, not the ServerGarbageCollection property: Microsoft's targets write that property's item last,
+    so setting it would override a consumer's System.GC.Server item. When the consumer or the Web SDK sets the
+    property, it supplies the option instead.
+  -->
+  <ItemGroup
+    Label="Multi-Host Test Runtime"
+    Condition="'$(HeadlessMultiHostTestRuntime)' == 'true'
+      and '$(IsTestProject)' == 'true'
+      and '$(IsTestHarnessProject)' != 'true'"
+  >
+    <RuntimeHostConfigurationOption
+      Include="System.GC.Server"
+      Exclude="@(RuntimeHostConfigurationOption)"
+      Value="true"
+      Condition="'$(ServerGarbageCollection)' == ''
+        and (!Exists('$(UserRuntimeConfig)')
+          or !$([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.GC.Server')))"
+    />
+    <RuntimeHostConfigurationOption
+      Include="System.GC.HeapCount"
+      Exclude="@(RuntimeHostConfigurationOption)"
+      Value="4"
+      Condition="!Exists('$(UserRuntimeConfig)')
+        or !$([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.GC.HeapCount'))"
+    />
+    <RuntimeHostConfigurationOption
+      Include="System.GC.NoAffinitize"
+      Exclude="@(RuntimeHostConfigurationOption)"
+      Value="true"
+      Condition="!Exists('$(UserRuntimeConfig)')
+        or !$([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.GC.NoAffinitize'))"
+    />
+    <RuntimeHostConfigurationOption
+      Include="System.Runtime.TieredCompilation.CallCountingDelayMs"
+      Exclude="@(RuntimeHostConfigurationOption)"
+      Value="0"
+      Condition="!Exists('$(UserRuntimeConfig)')
+        or !$([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.Runtime.TieredCompilation.CallCountingDelayMs'))"
+    />
+    <RuntimeHostConfigurationOption
+      Include="System.Runtime.TieredCompilation.CallCountThreshold"
+      Exclude="@(RuntimeHostConfigurationOption)"
+      Value="100"
+      Condition="!Exists('$(UserRuntimeConfig)')
+        or !$([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.Runtime.TieredCompilation.CallCountThreshold'))"
+    />
+  </ItemGroup>
 </Project>

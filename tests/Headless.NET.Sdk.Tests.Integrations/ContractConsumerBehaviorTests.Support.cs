@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using Xunit;
+using static Headless.NET.Sdk.Tests.Integrations.DotNetCommand;
 
 namespace Headless.NET.Sdk.Tests.Integrations;
 
@@ -128,6 +129,87 @@ public abstract partial class ContractConsumerBehaviorTests
                 file.EndsWith("Headless.NET.Sdk.Analyzers.editorconfig", StringComparison.OrdinalIgnoreCase)
             )
         );
+    }
+
+    // Any executable produces a runtimeconfig.json, so these consumers need no test framework.
+    private protected static async Task<ConsumerProject> CreateExecutableAsync(
+        HeadlessSdkPackageFixture fixture,
+        string consumptionMode,
+        string packageId,
+        string targetFrameworks,
+        string properties = "",
+        string items = ""
+    )
+    {
+        var project = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            includePackageReference: false
+        );
+        var microsoftSdk = packageId switch
+        {
+            "Headless.NET.Sdk.Web" => "Microsoft.NET.Sdk.Web",
+            _ => "Microsoft.NET.Sdk",
+        };
+        var (sdk, header) = consumptionMode switch
+        {
+            "project-sdk" => ($"{packageId}/{fixture.PackageVersion}", ""),
+            "global-json" => (packageId, ""),
+            "additional-sdk" => (microsoftSdk, $"""<Sdk Name="{packageId}" Version="{fixture.PackageVersion}" />"""),
+            "package-reference" => (
+                microsoftSdk,
+                $"""
+                <ItemGroup>
+                  <PackageReference Include="{packageId}" Version="{fixture.PackageVersion}" PrivateAssets="all" />
+                </ItemGroup>
+                """
+            ),
+            _ => throw new ArgumentOutOfRangeException(nameof(consumptionMode), consumptionMode, message: null),
+        };
+        var frameworkProperty = targetFrameworks.Contains(';', StringComparison.Ordinal)
+            ? "TargetFrameworks"
+            : "TargetFramework";
+        await WriteProjectAsync(
+            project,
+            $"""
+            <Project Sdk="{sdk}">
+              {header}
+              <PropertyGroup>
+                <{frameworkProperty}>{targetFrameworks}</{frameworkProperty}>
+                <OutputType>Exe</OutputType>
+                {properties}
+              </PropertyGroup>
+              {items}
+            </Project>
+            """,
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["Program.cs"] = "return 0;" }
+        );
+
+        if (string.Equals(consumptionMode, "global-json", StringComparison.Ordinal))
+        {
+            await File.WriteAllTextAsync(
+                Path.Combine(project.RootDirectory, "global.json"),
+                $$"""
+                {
+                  {{TestRepository.ConsumerSdkPinJson}}
+                  "msbuild-sdks": { "{{packageId}}": "{{fixture.PackageVersion}}" }
+                }
+                """,
+                Encoding.UTF8,
+                TestContext.Current.CancellationToken
+            );
+        }
+
+        return project;
+    }
+
+    private protected static async Task BuildExecutableAsync(ConsumerProject project, string additionalArguments = "")
+    {
+        var result = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} {additionalArguments} -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+
+        Assert.True(result.ExitCode == 0, result.Output);
     }
 
     private protected static async Task WriteProjectAsync(

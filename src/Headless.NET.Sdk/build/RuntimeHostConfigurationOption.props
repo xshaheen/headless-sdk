@@ -4,5 +4,8 @@
     <HeadlessEnableStrictSystemTextJsonRuntimeDefaults
       Condition="'$(HeadlessEnableStrictSystemTextJsonRuntimeDefaults)' == ''"
       >false</HeadlessEnableStrictSystemTextJsonRuntimeDefaults>
+    <!-- Off by default: the server garbage collector's extra memory multiplies when many test projects run at once. -->
+    <HeadlessMultiHostTestRuntime Condition="'$(HeadlessMultiHostTestRuntime)' == ''"
+      >false</HeadlessMultiHostTestRuntime>
   </PropertyGroup>
 </Project>
