@@ -1,0 +1,21 @@
+<Project>
+  <!--
+    SupportVersionStamp.targets turns SourceLink off for local builds unless the consumer asked for it, but
+    the .NET SDK's own default is the same `true` a consumer writes. Setting that default here first, spelled
+    `True`, keeps the two apart: MSBuild compares values without case, so everything that reads the property
+    still sees a true value. The conditions are the ones Microsoft.SourceLink.Common.props puts on its default.
+
+    As an additional SDK, this file loads after the .NET SDK has set its default, so a `true` found here is
+    taken for that default. An explicit value in the project file is still honored.
+  -->
+  <PropertyGroup
+    Condition=" '$(DesignTimeBuild)' != 'true'
+      and '$(BuildingForLiveUnitTesting)' != 'true'
+      and ('$(EnableSourceLink)' == ''
+        or ('$(EnableSourceLink)' == 'true'
+          and '$(_HeadlessConsumedAsMSBuildSdk)' == 'true'
+          and '$(_HeadlessMustImportMicrosoftNETSdk)' != 'true')) "
+  >
+    <EnableSourceLink>True</EnableSourceLink>
+  </PropertyGroup>
+</Project>
