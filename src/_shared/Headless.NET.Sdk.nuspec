@@ -34,5 +34,6 @@
     <file src="$PackageProjectDirectory$/configurations/**/*" target="configurations" />
     <file src="$PackageProjectDirectory$/README.md" target="" />
     <file src="$RepositoryRoot$logo.png" target="" />
+    <file src="$RepositoryRoot$THIRD-PARTY-NOTICES.txt" target="" />
   </files>
 </package>

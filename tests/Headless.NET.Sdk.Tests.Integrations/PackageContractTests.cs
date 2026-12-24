@@ -72,6 +72,7 @@ public sealed class PackageContractTests(HeadlessSdkPackageFixture fixture) : IC
         "README.md",
         "sdk/Sdk.props",
         "sdk/Sdk.targets",
+        "THIRD-PARTY-NOTICES.txt",
     ];
 
     private static readonly Dictionary<string, string> BaseDependencySnapshot = new(StringComparer.Ordinal)

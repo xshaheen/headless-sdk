@@ -9,6 +9,7 @@
         <File Path="Directory.Solution.props" />
         <File Path="nuget.config" />
         <File Path="README.md" />
+        <File Path="THIRD-PARTY-NOTICES.txt" />
     </Folder>
     <Project Path="src\Headless.NET.Sdk.BlazorWebAssembly\Headless.NET.Sdk.BlazorWebAssembly.csproj" />
     <Project Path="src\Headless.NET.Sdk.Razor\Headless.NET.Sdk.Razor.csproj" />
