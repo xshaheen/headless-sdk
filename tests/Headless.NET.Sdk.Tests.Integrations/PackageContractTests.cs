@@ -61,6 +61,7 @@ public sealed class PackageContractTests(HeadlessSdkPackageFixture fixture) : IC
         "configurations/Headless.NET.Sdk.Analyzers.editorconfig",
         "configurations/Headless.NET.Sdk.EnforceConfigureAwait.editorconfig",
         "configurations/Headless.NET.Sdk.GuardClauses.editorconfig",
+        "configurations/Headless.NET.Sdk.LocalBuild.editorconfig",
         "configurations/Headless.NET.Sdk.SingleFileApp.editorconfig",
         "configurations/Headless.NET.Sdk.Tests.editorconfig",
         "configurations/template.csharpierignore",

@@ -53,6 +53,7 @@ public sealed partial class AnalyzerRuleCoverageTests
         "Headless.NET.Sdk.SingleFileApp.editorconfig",
         "Headless.NET.Sdk.EnforceConfigureAwait.editorconfig",
         "Headless.NET.Sdk.GuardClauses.editorconfig",
+        "Headless.NET.Sdk.LocalBuild.editorconfig",
     ];
 
     [Fact]

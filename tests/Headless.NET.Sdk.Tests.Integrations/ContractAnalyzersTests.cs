@@ -773,11 +773,22 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
         Assert.DoesNotContain("AsyncFixer04", result.Output, StringComparison.Ordinal);
     }
 
+    // expectedDepth is the longest factory chain whose leak CA2000 still reports.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task should_report_leak_behind_three_factories_only_when_consumer_restores_default_depth(
-        bool restoreDefaultDepth
+    [InlineData("Headless.NET.Sdk", "local", 1)]
+    [InlineData("Headless.NET.Sdk.Web", "local", 1)]
+    [InlineData("PackageReference", "local", 1)]
+    [InlineData("Headless.NET.Sdk", "ci", 2)]
+    [InlineData("PackageReference", "ci", 2)]
+    [InlineData("Headless.NET.Sdk", "ci-provider", 2)]
+    [InlineData("Headless.NET.Sdk", "agent", 2)]
+    [InlineData("PackageReference", "agent", 2)]
+    [InlineData("Headless.NET.Sdk", "agent-opted-out", 1)]
+    [InlineData("Headless.NET.Sdk", "consumer-depth-3", 3)]
+    public async Task should_report_leak_behind_factories_up_to_expected_depth_when_built_in_context(
+        string consumption,
+        string context,
+        int expectedDepth
     )
     {
         var additionalFiles = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -789,6 +800,12 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
 
                 public static class FactoryLeaks
                 {
+                    public static int LeakBehindOneFactory()
+                    {
+                        var stream = OnlyFactory();
+                        return stream.ReadByte();
+                    }
+
                     public static int LeakBehindTwoFactories()
                     {
                         var stream = OuterOfTwo();
@@ -800,6 +817,8 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
                         var stream = OuterOfThree();
                         return stream.ReadByte();
                     }
+
+                    private static FileStream OnlyFactory() => File.OpenRead("data.bin");
 
                     private static FileStream OuterOfThree() => MiddleOfThree();
 
@@ -814,7 +833,7 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
                 """,
         };
 
-        if (restoreDefaultDepth)
+        if (context == "consumer-depth-3")
         {
             additionalFiles[".editorconfig"] = """
                 root = true
@@ -825,27 +844,64 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
                 """;
         }
 
+        var environment = new Dictionary<string, string>(StringComparer.Ordinal);
+        var properties = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        if (context is "agent" or "agent-opted-out")
+        {
+            environment["CLAUDECODE"] = "1";
+        }
+
+        if (context == "agent-opted-out")
+        {
+            properties["HeadlessIsLlmContext"] = "false";
+        }
+
+        if (context == "ci-provider")
+        {
+            environment["GITHUB_ACTIONS"] = "true";
+        }
+
+        // The PackageReference consumer multi-targets, so its inner builds cover that shape too.
+        var usesPackageReference = consumption == "PackageReference";
+        if (usesPackageReference)
+        {
+            properties["TargetFrameworks"] = "net9.0;net10.0";
+        }
+
         await using var project = await ConsumerProject.CreateAsync(
             fixture.PackageVersion,
             fixture.PackageSourceDirectory,
-            sdk: $"Headless.NET.Sdk/{fixture.PackageVersion}",
-            targetFramework: "net10.0",
-            includePackageReference: false,
-            additionalFiles: additionalFiles
+            sdk: usesPackageReference ? "Microsoft.NET.Sdk" : $"{consumption}/{fixture.PackageVersion}",
+            targetFramework: usesPackageReference ? null : "net10.0",
+            outputType: "Library",
+            includePackageReference: usesPackageReference,
+            extraProperties: properties,
+            additionalFiles: additionalFiles,
+            environmentOverrides: environment
         );
 
+        var ciArgument = context == "ci" ? " -p:ContinuousIntegrationBuild=true" : string.Empty;
         var result = await project.RunDotNetAsync(
-            $"build {Quote(project.ProjectFilePath)} --no-incremental -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+            $"build {Quote(project.ProjectFilePath)} --no-incremental{ciArgument} -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
         );
 
         Assert.DoesNotContain("error CS", result.Output, StringComparison.Ordinal);
 
         var leaks = result.Output.Split('\n').Where(line => line.Contains("CA2000", StringComparison.Ordinal)).ToList();
-        Assert.Contains(leaks, line => line.Contains("'OuterOfTwo()'", StringComparison.Ordinal));
-        Assert.Equal(
-            restoreDefaultDepth,
-            leaks.Exists(line => line.Contains("'OuterOfThree()'", StringComparison.Ordinal))
-        );
+        string[] frameworks = usesPackageReference ? ["net9.0", "net10.0"] : [string.Empty];
+        string[] factoriesByDepth = ["'OnlyFactory()'", "'OuterOfTwo()'", "'OuterOfThree()'"];
+
+        foreach (var framework in frameworks)
+        {
+            var reported = factoriesByDepth.Where(factory =>
+                leaks.Exists(line =>
+                    line.Contains(factory, StringComparison.Ordinal)
+                    && line.Contains(framework, StringComparison.Ordinal)
+                )
+            );
+            Assert.Equal(factoriesByDepth.Take(expectedDepth), reported);
+        }
     }
 
     [Fact]
