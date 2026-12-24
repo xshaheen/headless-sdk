@@ -271,7 +271,7 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
     }
 
     [Fact]
-    public async Task should_undo_the_early_ci_gate_when_a_benchmarkdotnet_runner_does_not_set_it()
+    public async Task should_leave_warnings_alone_in_a_benchmarkdotnet_runner_when_it_writes_only_one_warning_property()
     {
         // BenchmarkDotNet 0.16 writes TargetFrameworks and leaves CodeAnalysisTreatWarningsAsErrors unset.
         await using var runner = await CreateBenchmarkRunnerAsync(
@@ -282,13 +282,59 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
         );
 
         var build = await BuildAsync(runner, "-p:ContinuousIntegrationBuild=true");
-        var evaluated = await runner.RunDotNetAsync(
-            $"msbuild {Quote(runner.ProjectFilePath)} -getProperty:CodeAnalysisTreatWarningsAsErrors -p:TargetFramework=net10.0 -p:ContinuousIntegrationBuild=true -nologo"
+        var evaluated = await EvaluatePropertyAsync(
+            runner,
+            "CodeAnalysisTreatWarningsAsErrors",
+            "-p:TargetFramework=net10.0 -p:ContinuousIntegrationBuild=true"
         );
 
         Assert.True(build.ExitCode == 0, build.Output);
         Assert.DoesNotContain("EPC13", build.Output, StringComparison.Ordinal);
-        Assert.Equal("false", evaluated.Output.Trim());
+        Assert.Equal("false", evaluated);
+    }
+
+    [Theory]
+    [InlineData("project-sdk")]
+    [InlineData("package-reference")]
+    [InlineData("additional-sdk")]
+    public async Task should_keep_a_benchmarkdotnet_runner_on_its_own_runtime_when_a_newer_one_is_installed(
+        string consumptionMode
+    )
+    {
+        await using var runner = await CreateBenchmarkRunnerAsync(consumptionMode, isRunner: true);
+        await using var ordinary = await CreateBenchmarkRunnerAsync(consumptionMode, isRunner: false);
+
+        var runnerBuild = await BuildAsync(runner, "");
+        var ordinaryBuild = await BuildAsync(ordinary, "");
+
+        Assert.True(runnerBuild.ExitCode == 0, runnerBuild.Output);
+        Assert.True(ordinaryBuild.ExitCode == 0, ordinaryBuild.Output);
+        // A runner that rolls forward to another major version measures the wrong runtime.
+        Assert.DoesNotContain("rollForward", await ReadRuntimeConfigAsync(runner), StringComparison.Ordinal);
+        Assert.Contains("rollForward", await ReadRuntimeConfigAsync(ordinary), StringComparison.Ordinal);
+    }
+
+    private static Task<string> ReadRuntimeConfigAsync(ConsumerProject project)
+    {
+        var path = Assert.Single(
+            Directory.GetFiles(
+                Path.Combine(project.RootDirectory, "bin"),
+                "*.runtimeconfig.json",
+                SearchOption.AllDirectories
+            )
+        );
+
+        return File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task<string> EvaluatePropertyAsync(ConsumerProject project, string property, string arguments)
+    {
+        var result = await project.RunDotNetAsync(
+            $"msbuild {Quote(project.ProjectFilePath)} -getProperty:{property} {arguments} -nologo"
+        );
+        Assert.True(result.ExitCode == 0, result.Output);
+
+        return result.Output.Trim();
     }
 
     // By default the settings are the ones BenchmarkDotNet 0.15.8 writes; it leaves MSBuildTreatWarningsAsErrors unset.

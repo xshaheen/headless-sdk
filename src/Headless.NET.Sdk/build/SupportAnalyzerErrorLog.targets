@@ -5,14 +5,13 @@
     analyzers enabled during that compile so the log cannot silently omit findings under a local
     RunAnalyzersDuringBuild=false opt-out. When paired with HeadlessAnalyzeProjectsFile, unlisted
     projects stay out of analyzer scope and skip SARIF emission. An explicit consumer ErrorLog wins.
-    The runner that BenchmarkDotNet generates keeps analyzers off, so it writes no log either.
+    A generated project keeps its own analyzer switches, so it writes no log either.
   -->
   <PropertyGroup
     Condition="'$(HeadlessWriteAnalyzerErrorLog)' == 'true'
       and '$(_HeadlessProjectInAnalyzerScope)' != 'false'
       and '$(DesignTimeBuild)' != 'true'
-      and '$(_HeadlessIsBenchmarkDotNetRunner)' != 'true'
-      and '$(IsBuildTaskProject)' != 'true'"
+      and '$(_HeadlessOwnsAnalyzerSwitches)' == 'true'"
   >
     <RunAnalyzers>true</RunAnalyzers>
     <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
@@ -25,8 +24,7 @@
       and '$(_HeadlessProjectInAnalyzerScope)' != 'false'
       and '$(ErrorLog)' == ''
       and '$(DesignTimeBuild)' != 'true'
-      and '$(_HeadlessIsBenchmarkDotNetRunner)' != 'true'
-      and '$(IsBuildTaskProject)' != 'true'"
+      and '$(_HeadlessOwnsAnalyzerSwitches)' == 'true'"
   >
     <PropertyGroup>
       <ErrorLog>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'analyzers.sarif')),version=2.1</ErrorLog>

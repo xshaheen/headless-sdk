@@ -43,6 +43,7 @@ public sealed class PackageContractTests(HeadlessSdkPackageFixture fixture) : IC
         "build/SupportPackageInformation.props",
         "build/SupportPackageInformation.targets",
         "build/SupportPinProjectReferenceVersions.targets",
+        "build/SupportQualityGate.targets",
         "build/SupportRestoreBootstrap.targets",
         "build/SupportSbom.props",
         "build/SupportSbom.targets",
