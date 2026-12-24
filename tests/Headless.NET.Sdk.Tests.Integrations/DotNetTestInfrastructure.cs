@@ -152,6 +152,8 @@ internal static class DotNetCommandEnvironment
         environment["BUILD_URL"] = string.Empty;
         environment["PROJECT_ID"] = string.Empty;
         environment["JB_SPACE_API_URL"] = string.Empty;
+        // CI sets this for the repository's own packages; a consumer's MinVer would append it to its version.
+        environment["MINVERBUILDMETADATA"] = string.Empty;
 
         // AI coding-agent variables (SupportDetectLlmContext.props). These leak from the very
         // sessions that run this suite — Claude Code sets CLAUDECODE — so every one must be
