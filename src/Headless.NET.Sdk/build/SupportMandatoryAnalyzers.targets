@@ -10,9 +10,10 @@
     RunAnalyzersDuringBuild=false (keep live analysis in the editor) or
     RunAnalyzersDuringLiveAnalysis=false (keep build analysis). Roslyn reads those two only while
     RunAnalyzers is empty (Microsoft.Managed.Core.targets, _SkipAnalyzers), so a local build clears
-    RunAnalyzers: a consumer RunAnalyzers=false still cannot turn analysis off wholesale.
+    RunAnalyzers: a consumer RunAnalyzers=false still cannot turn analysis off wholesale. The runner
+    that BenchmarkDotNet generates keeps its own values here and below (SupportGeneral.targets).
   -->
-  <PropertyGroup Condition="'$(IsBuildTaskProject)' != 'true'">
+  <PropertyGroup Condition="'$(IsBuildTaskProject)' != 'true' and '$(_HeadlessIsBenchmarkDotNetRunner)' != 'true'">
     <RunAnalyzers></RunAnalyzers>
     <RunAnalyzersDuringBuild Condition="'$(RunAnalyzersDuringBuild)' == ''">true</RunAnalyzersDuringBuild>
     <RunAnalyzersDuringLiveAnalysis Condition="'$(RunAnalyzersDuringLiveAnalysis)' == ''"
@@ -25,6 +26,7 @@
   -->
   <PropertyGroup
     Condition=" '$(IsBuildTaskProject)' != 'true'
+      and '$(_HeadlessIsBenchmarkDotNetRunner)' != 'true'
       and ('$(_HeadlessIsKnownCiEnvironment)' == 'true'
         or '$(ContinuousIntegrationBuild)' == 'true'
         or '$(HeadlessIsLlmContext)' == 'true') "
