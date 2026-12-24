@@ -166,6 +166,70 @@ public sealed class ContractTargetFrameworksTests(HeadlessSdkPackageFixture fixt
         Assert.DoesNotContain("error NETSDK1138", result.Output, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData(false, "-p:CI=true")]
+    [InlineData(false, "-p:HeadlessIsLlmContext=true")]
+    [InlineData(false, "-p:TreatWarningsAsErrors=true")]
+    [InlineData(true, "-p:TreatWarningsAsErrors=true")]
+    public async Task should_warn_about_an_outdated_dotnet_sdk_and_never_fail_the_build(
+        bool usePackageReference,
+        string warningPolicy
+    )
+    {
+        Assert.SkipUnless(TestRepository.ConsumerSdkMajor >= 11, "Only the .NET 11 SDK and later report their status.");
+
+        await using var project = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: usePackageReference ? "Microsoft.NET.Sdk" : $"Headless.NET.Sdk/{fixture.PackageVersion}",
+            targetFramework: "net10.0",
+            includePackageReference: usePackageReference
+        );
+        await WriteOutdatedSdkStatusAsync(project);
+
+        var build =
+            $"build {Quote(project.ProjectFilePath)} --no-incremental {warningPolicy} -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}";
+        var result = await project.RunDotNetAsync(build);
+
+        Assert.True(result.ExitCode == 0, result.Output);
+        Assert.Contains("warning NETSDK1238", result.Output, StringComparison.Ordinal);
+        Assert.Contains("CVE-2099-0001", result.Output, StringComparison.Ordinal);
+        Assert.Contains("warning NETSDK1239", result.Output, StringComparison.Ordinal);
+        Assert.Contains("warning NETSDK1240", result.Output, StringComparison.Ordinal);
+
+        var optedOut = await project.RunDotNetAsync($"{build} -p:CheckSdkVulnerabilities=false");
+
+        Assert.True(optedOut.ExitCode == 0, optedOut.Output);
+        Assert.DoesNotContain("NETSDK12", optedOut.Output, StringComparison.Ordinal);
+    }
+
+    // Stands in for the status file the dotnet command downloads. The fresh sentinel stops it from
+    // replacing the file with the real status during the build.
+    private static async Task WriteOutdatedSdkStatusAsync(ConsumerProject project)
+    {
+        var sdkVersion = await project.RunDotNetAsync("--version");
+        var cache = Path.Combine(project.RootDirectory, "dotnet-cli-home", ".dotnet", "sdk-vulnerability-cache");
+        Directory.CreateDirectory(cache);
+        await File.WriteAllTextAsync(
+            Path.Combine(cache, $"sdk-status-{sdkVersion.Output.Trim()}.json"),
+            """
+            {
+              "IsEol": true,
+              "EolDate": "2020-01-01T00:00:00",
+              "Cves": [{ "Id": "CVE-2099-0001", "Url": "https://example.test/CVE-2099-0001" }],
+              "LatestSdkVersion": "99.0.100",
+              "FeatureBandDiscontinued": true
+            }
+            """,
+            TestContext.Current.CancellationToken
+        );
+        await File.WriteAllTextAsync(
+            Path.Combine(cache, ".sentinel"),
+            string.Empty,
+            TestContext.Current.CancellationToken
+        );
+    }
+
     [Fact]
     public async Task should_restore_mandatory_dependencies_for_older_package_reference_consumers()
     {

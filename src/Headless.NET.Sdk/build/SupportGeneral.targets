@@ -23,6 +23,16 @@
   </PropertyGroup>
 
   <!--
+    CheckSdkVulnerabilities findings about the installed .NET SDK: known vulnerabilities, end of
+    life, and a feature band with no newer release. Like the audit findings, they depend on what
+    Microsoft published since, not on the change being built. SupportGeneral.props turns the check
+    on, so no build may fail on it, a local TreatWarningsAsErrors=true build included.
+  -->
+  <PropertyGroup Label="SDK Status Findings">
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NETSDK1238;NETSDK1239;NETSDK1240</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <!--
     WarningsAsErrors=nullable expands to a command-line promotion of every nullable diagnostic, and
     a command-line option outranks a global analyzer config. Without this exemption the CS8604
     `severity = none` in Headless.NET.Sdk.Tests.editorconfig is ignored exactly where the gate is
