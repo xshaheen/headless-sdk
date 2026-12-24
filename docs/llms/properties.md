@@ -46,6 +46,7 @@ See [CI, restore, and AI-agent builds](ci-and-restore.md).
 | --- | --- | --- |
 | `ContinuousIntegrationBuild` | `true` when a CI provider is detected | `true` turns on the CI policy. |
 | `HeadlessIsLlmContext` | `true` when an AI coding agent is detected | Controls the warning gate and the test dumps for agent builds. |
+| `CheckSdkVulnerabilities` | `true` | `false` stops the warnings about an outdated .NET SDK. See [.NET SDK status](ci-and-restore.md#net-sdk-status). |
 
 ## Tests
 

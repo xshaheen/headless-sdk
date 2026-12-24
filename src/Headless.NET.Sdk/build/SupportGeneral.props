@@ -62,6 +62,8 @@
     <SuppressNETCoreSdkPreviewMessage Condition="'$(SuppressNETCoreSdkPreviewMessage)' == ''"
       >false</SuppressNETCoreSdkPreviewMessage>
     <CheckEolTargetFramework Condition="'$(CheckEolTargetFramework)' == ''">true</CheckEolTargetFramework>
+    <!-- .NET SDK 11 and later; an older SDK ignores it. SupportGeneral.targets keeps its findings as warnings. -->
+    <CheckSdkVulnerabilities Condition="'$(CheckSdkVulnerabilities)' == ''">true</CheckSdkVulnerabilities>
     <SuppressTfmSupportBuildWarnings Condition="'$(SuppressTfmSupportBuildWarnings)' == ''"
       >false</SuppressTfmSupportBuildWarnings>
 

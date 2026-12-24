@@ -14,6 +14,7 @@ On CI, compiler, nullable, analyzer, and MSBuild warnings are errors. A project 
 
 - Most NuGet warnings from restore, pack, package signing, and audit, such as NU1603 and NU1903. [`SupportNuGetWarningPolicy.props`](../../src/Headless.NET.Sdk/build/SupportNuGetWarningPolicy.props) lists every code.
 - NETSDK1138, which reports a target framework that is out of support.
+- NETSDK1238 to NETSDK1240, which report on the installed .NET SDK. See [.NET SDK status](#net-sdk-status).
 - CS8604 in test projects, because tests pass null on purpose to check argument validation.
 
 ## AI-agent builds
@@ -46,6 +47,22 @@ These stay warnings in every build. A finding depends on the advisory database, 
   <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
 </PropertyGroup>
 ```
+
+## .NET SDK status
+
+With .NET SDK 11 or later, a build warns when the SDK that runs it needs an update (`CheckSdkVulnerabilities=true`).
+
+| Code | Meaning | Fix |
+| --- | --- | --- |
+| NETSDK1238 | The SDK has known vulnerabilities. The message lists the CVEs | Install the version the message names, and raise the `global.json` pin |
+| NETSDK1239 | The SDK is out of support | Move to a supported .NET version |
+| NETSDK1240 | The SDK's feature band gets no more releases | Move to the version the message names |
+
+These stay warnings in every build, also with `TreatWarningsAsErrors=true`. Like an audit finding, they depend on what was published since, not on the change being built. Every project in the solution repeats the warning.
+
+The build reads the status from a file that the `dotnet` command refreshes in the background, at most once a day. The first build on a new machine, such as a hosted CI runner, therefore reports nothing.
+
+`CheckSdkVulnerabilities=false` turns the check off for a project. The environment variable `DOTNET_SDK_VULNERABILITY_CHECK_DISABLE=true` turns it off for a machine, the download included.
 
 ## Locked restore
 
