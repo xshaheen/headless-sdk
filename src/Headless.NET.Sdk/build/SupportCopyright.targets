@@ -1,12 +1,19 @@
-<Project TreatAsLocalProperty="_CopyrightYearStart;_CopyrightInternal">
-  <PropertyGroup Label="CopyrightAutomation" Condition=" '$(Copyright)' == '' ">
-    <_CopyrightYearStart Condition=" '$(CopyrightYearStart)' == '' "
-      >$([System.DateTime]::UtcNow.Year)</_CopyrightYearStart>
-    <_CopyrightYearStart Condition=" '$(CopyrightYearStart)' != '' ">$(CopyrightYearStart)</_CopyrightYearStart>
-    <_CopyrightInternal>$([System.DateTime]::UtcNow.Year)</_CopyrightInternal>
+<Project TreatAsLocalProperty="_HeadlessCopyrightOwner">
+  <!--
+    Copyright is compiled into the assembly, so it must not read the clock: a build year makes one commit
+    build different binaries in different years.
 
-    <Copyright>Copyright © $(Company) $(_CopyrightYearStart)</Copyright>
-    <Copyright Condition=" '$(_CopyrightInternal)' > '$(_CopyrightYearStart)' "
-      >$(Copyright) - $(_CopyrightInternal)</Copyright>
+    The owner repeats the .NET SDK's own defaults for Company (Authors, then the assembly name), because
+    SDK-form consumption evaluates this file before the .NET SDK sets them.
+  -->
+  <PropertyGroup Label="CopyrightAutomation" Condition=" '$(Copyright)' == '' ">
+    <_HeadlessCopyrightOwner>$(Company)</_HeadlessCopyrightOwner>
+    <_HeadlessCopyrightOwner Condition=" '$(_HeadlessCopyrightOwner)' == '' ">$(Authors)</_HeadlessCopyrightOwner>
+    <_HeadlessCopyrightOwner Condition=" '$(_HeadlessCopyrightOwner)' == '' ">$(AssemblyName)</_HeadlessCopyrightOwner>
+    <_HeadlessCopyrightOwner Condition=" '$(_HeadlessCopyrightOwner)' == '' "
+      >$(MSBuildProjectName)</_HeadlessCopyrightOwner>
+
+    <Copyright>Copyright © $(_HeadlessCopyrightOwner)</Copyright>
+    <Copyright Condition=" '$(CopyrightYearStart)' != '' ">$(Copyright) $(CopyrightYearStart)</Copyright>
   </PropertyGroup>
 </Project>

@@ -190,6 +190,90 @@ public sealed class ContractVersionStampTests(HeadlessSdkPackageFixture fixture)
     }
 
     [Theory]
+    [InlineData("project-sdk", false)]
+    [InlineData("project-sdk", true)]
+    [InlineData("package-reference", false)]
+    [InlineData("package-reference", true)]
+    [InlineData("additional-sdk", false)]
+    [InlineData("global-json", false)]
+    public async Task should_compile_copyright_without_the_build_year_when_copyright_is_not_set(
+        string consumptionMode,
+        bool multiTargeting
+    )
+    {
+        var frameworks = multiTargeting ? new[] { "net8.0", "net10.0" } : ["net10.0"];
+        // No Company: SDK-form consumption evaluates before the .NET SDK defaults it to the assembly name.
+        await using var project = await CreateRepositoryAsync(
+            consumptionMode,
+            "Headless.NET.Sdk",
+            string.Join(';', frameworks)
+        );
+
+        await RunAsync(project, "build");
+
+        Assert.All(frameworks, framework =>
+            Assert.Equal("Copyright © ConsumerProject", ReadCopyright(project, framework))
+        );
+    }
+
+    [Theory]
+    [InlineData("project-sdk", "<Authors>Jane Doe</Authors>", "Copyright © Jane Doe")]
+    [InlineData("package-reference", "<Authors>Jane Doe</Authors>", "Copyright © Jane Doe")]
+    [InlineData("project-sdk", "<AssemblyName>Custom.Assembly</AssemblyName>", "Copyright © Custom.Assembly")]
+    [InlineData("package-reference", "<AssemblyName>Custom.Assembly</AssemblyName>", "Copyright © Custom.Assembly")]
+    public async Task should_name_the_same_copyright_owner_in_every_mode_when_company_is_not_set(
+        string consumptionMode,
+        string properties,
+        string expected
+    )
+    {
+        Assert.Equal(expected, await EvaluateCopyrightAsync(consumptionMode, properties));
+    }
+
+    [Theory]
+    [InlineData("project-sdk")]
+    [InlineData("package-reference")]
+    public async Task should_leave_copyright_empty_when_copyright_support_is_disabled(string consumptionMode)
+    {
+        const string properties = "<Company>Contoso</Company><DisableSupportCopyright>true</DisableSupportCopyright>";
+
+        Assert.Equal("", await EvaluateCopyrightAsync(consumptionMode, properties));
+    }
+
+    [Fact]
+    public async Task should_compile_copyright_without_the_build_year_when_consumer_is_a_file_app()
+    {
+        await using var project = await CreateRepositoryAsync("project-sdk", "Headless.NET.Sdk", "net10.0");
+        // The app gets its own folder, away from the project file next to the repository's root.
+        var appDirectory = Path.Combine(project.RootDirectory, "app");
+        Directory.CreateDirectory(appDirectory);
+        var appPath = Path.Combine(appDirectory, "copyright-app.cs");
+        await File.WriteAllTextAsync(
+            appPath,
+            $$"""
+            #:sdk Headless.NET.Sdk@{{fixture.PackageVersion}}
+            #:property Company=Contoso
+
+            using System.Reflection;
+
+            var copyright = Assembly
+                .GetExecutingAssembly()
+                .GetCustomAttribute<AssemblyCopyrightAttribute>()!
+                .Copyright;
+            // The console's encoding need not carry the copyright sign.
+            Console.WriteLine($"copyright={copyright.Replace("©", "(c)", StringComparison.Ordinal)};");
+            """,
+            Encoding.UTF8,
+            TestContext.Current.CancellationToken
+        );
+
+        var result = await project.RunDotNetAsync($"run --file {Quote(appPath)}");
+
+        Assert.True(result.ExitCode == 0, result.Output);
+        Assert.Contains("copyright=Copyright (c) Contoso;", result.Output, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("", false)]
     [InlineData("#:property StampVersion=true", true)]
     public async Task should_stamp_a_file_app_only_when_it_asks_for_the_stamp(string directive, bool stamped)
@@ -262,6 +346,25 @@ public sealed class ContractVersionStampTests(HeadlessSdkPackageFixture fixture)
         await RunAsync(project, "build", $"-p:HeadlessAnalyzeProjectsFile={Quote(scopePath)}");
 
         Assert.Equal(compiledAt, ReadCompileTime(project, "net10.0"));
+    }
+
+    private async Task<string> EvaluateCopyrightAsync(string consumptionMode, string properties)
+    {
+        await using var project = await CreateRepositoryAsync(
+            consumptionMode,
+            "Headless.NET.Sdk",
+            "net10.0",
+            properties: properties
+        );
+        // A PackageReference takes effect only after restore has written its imports.
+        await RunAsync(project, "restore");
+
+        var result = await project.RunDotNetAsync(
+            $"msbuild {Quote(project.ProjectFilePath)} -getProperty:Copyright -nologo"
+        );
+
+        Assert.True(result.ExitCode == 0, result.Output);
+        return result.Output.Trim();
     }
 
     private async Task<ConsumerProject> CreateRepositoryAsync(
@@ -432,6 +535,9 @@ public sealed class ContractVersionStampTests(HeadlessSdkPackageFixture fixture)
 
     private static string? ReadInformationalVersion(ConsumerProject project, string framework) =>
         FileVersionInfo.GetVersionInfo(GetIntermediatePath(project, framework, "ConsumerProject.dll")).ProductVersion;
+
+    private static string? ReadCopyright(ConsumerProject project, string framework) =>
+        FileVersionInfo.GetVersionInfo(GetIntermediatePath(project, framework, "ConsumerProject.dll")).LegalCopyright;
 
     private static string GetSourceLinkPath(ConsumerProject project, string framework) =>
         GetIntermediatePath(project, framework, "ConsumerProject.sourcelink.json");
