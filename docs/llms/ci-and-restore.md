@@ -12,8 +12,9 @@ The SDK detects common CI providers from their environment variables. `Continuou
 
 On CI, compiler, nullable, analyzer, and MSBuild warnings are errors. A project cannot turn this off. These warnings are the exceptions:
 
-- NuGet audit warnings, NU1900 to NU1905
-- NETSDK1138, which reports a target framework that is out of support
+- Most NuGet warnings from restore, pack, package signing, and audit, such as NU1603 and NU1903. [`SupportNuGetWarningPolicy.props`](../../src/Headless.NET.Sdk/build/SupportNuGetWarningPolicy.props) lists every code.
+- NETSDK1138, which reports a target framework that is out of support.
+- CS8604 in test projects, because tests pass null on purpose to check argument validation.
 
 ## AI-agent builds
 

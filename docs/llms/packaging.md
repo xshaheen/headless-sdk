@@ -3,7 +3,7 @@
 ## Agent rules
 
 - Set `Authors` and `Company` yourself. The SDK does not supply them.
-- Set `PackAsTool=false` on an executable that you want to pack as an ordinary package.
+- Set `PackAsTool=false` on an `OutputType=Exe` project that you want to pack as an ordinary package.
 - Set `StampVersion=true` on the build when you pack with `--no-build`. Otherwise, the assemblies report version `1.0.0`. See [Commit stamp in local builds](ci-and-restore.md#commit-stamp-in-local-builds).
 
 ## Package metadata
@@ -61,7 +61,7 @@ NuGet has no supported setting for this, so the SDK relies on an internal NuGet 
 
 ## .NET tools
 
-An executable project is packed as a .NET tool by default (`PackAsTool=true`). Test projects, Web projects, and Aspire hosts are the exceptions. Tool packages turn off `EnablePackageValidation`, because Microsoft's validation does not support them.
+A project with `OutputType=Exe` is packed as a .NET tool by default (`PackAsTool=true`). Test projects, Web projects, and Aspire hosts are the exceptions. A `WinExe` project is not packed as a tool. Tool packages turn off `EnablePackageValidation`, because Microsoft's validation does not support them.
 
 ## Container images
 

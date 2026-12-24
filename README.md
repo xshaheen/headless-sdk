@@ -65,7 +65,7 @@ The project now builds without warnings.
 - **Six analyzer packages and every .NET analyzer category run.** You can change the severity of a rule in your `.editorconfig`, but you cannot remove the packages. See [Analyzers and banned APIs](docs/llms/analyzers.md).
 - **Some common APIs are banned.** The lists cover error-prone .NET APIs such as `DateTime.Now`, all of Newtonsoft.Json, and the .NET guard helpers. The guard message suggests `Headless.Checks`, which also has no license. You can turn off each list.
 - **Restore audits every dependency.** Vulnerabilities appear as warnings and never fail the build by default.
-- **Executables other than web apps pack as .NET tools and run on newer major runtimes.** Set `PackAsTool` or `RollForward` to change that. See [Packaging and runtime defaults](docs/llms/packaging.md).
+- **Console executables pack as .NET tools, and executables other than web apps run on newer major runtimes.** Set `PackAsTool` or `RollForward` to change that. See [Packaging and runtime defaults](docs/llms/packaging.md).
 - **Conventional test projects can see internals.** `Greeter` exposes its internals to `Greeter.Tests.Unit` and three similar names. See [Scaffolding and assembly metadata](docs/llms/scaffolding.md).
 
 [Properties](docs/llms/properties.md) lists every supported setting and its default.
