@@ -58,8 +58,9 @@ This mode also needs the [restore bootstrap](https://github.com/xshaheen/headles
 - The SDK sets the versions of the TRX, coverage, crash dump, hang dump, retry, and hot reload extensions.
 - Analyzer rules that do not suit test code are off or relaxed.
 - Idle thread-pool workers sleep at once. This saves CPU but affects tests that measure latency.
+- `HeadlessMultiHostTestRuntime=true` tunes a test process that starts several application hosts. It is off by default.
 
-[Testing](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/testing.md) explains these defaults, test harness libraries, and coverage for tools that run test assemblies directly.
+[Testing](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/testing.md) explains these defaults, [several hosts in one process](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/testing.md#several-hosts-in-one-test-process), test harness libraries, and coverage for tools that run test assemblies directly.
 
 ## More information
 

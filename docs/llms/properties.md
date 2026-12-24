@@ -60,6 +60,7 @@ See [Testing](testing.md).
 | `MinimumExpectedTests` | `1` | The fewest tests that a run must find. `0` leaves out the argument, but a run with no tests can still fail. |
 | `EnableDefaultTestSettings` | `true` | `false` removes every test argument that the SDK adds. |
 | `OptimizeTestRun` | `true` | `false` keeps analyzers on while `dotnet test` builds the project. |
+| `HeadlessMultiHostTestRuntime` | `false` | `true` sets five garbage collection and JIT options for a test project that starts several application hosts in one process. It has no effect on harness libraries and projects that are not test projects. See [Several hosts in one test process](testing.md#several-hosts-in-one-test-process). |
 | `EnableXunitEntryPointDisableWarnings` | `true` when the project references a supported xUnit v3 package | `false` lets analyzers report warnings in the code that xUnit generates. |
 
 ## Packages
