@@ -114,6 +114,7 @@ public sealed class ContractMultiHostTestRuntimeTests(HeadlessSdkPackageFixture 
     // Evaluated, not built: every satellite packs the same targets file, and a desktop project builds only on
     // Windows.
     [Theory]
+    [InlineData("Headless.NET.Sdk.Web", "net10.0")]
     [InlineData("Headless.NET.Sdk.Razor", "net10.0")]
     [InlineData("Headless.NET.Sdk.BlazorWebAssembly", "net10.0")]
     [InlineData("Headless.NET.Sdk.WindowsDesktop", "net10.0-windows")]
@@ -130,25 +131,7 @@ public sealed class ContractMultiHostTestRuntimeTests(HeadlessSdkPackageFixture 
             properties: $"<IsTestProject>true</IsTestProject>{OptIn}"
         );
 
-        var result = await project.RunDotNetAsync(
-            $"msbuild {Quote(project.ProjectFilePath)} -getItem:RuntimeHostConfigurationOption -nologo"
-        );
-        Assert.True(result.ExitCode == 0, result.Output);
-        using var evaluation = JsonDocument.Parse(result.Output);
-
-        // ToDictionary throws on a second item for the same option.
-        var options = evaluation
-            .RootElement.GetProperty("Items")
-            .GetProperty("RuntimeHostConfigurationOption")
-            .EnumerateArray()
-            .Where(item => _Profile.ContainsKey(item.GetProperty("Identity").GetString()!))
-            .ToDictionary(
-                item => item.GetProperty("Identity").GetString()!,
-                item => item.GetProperty("Value").GetString()!,
-                StringComparer.Ordinal
-            );
-
-        Assert.Equal(_Profile, options);
+        Assert.Equal(_Profile, await EvaluateProfileItemsAsync(project, project.ProjectFilePath));
     }
 
     [Fact]
@@ -170,7 +153,7 @@ public sealed class ContractMultiHostTestRuntimeTests(HeadlessSdkPackageFixture 
     }
 
     [Fact]
-    public async Task should_run_with_server_gc_when_a_file_app_test_project_opts_in()
+    public async Task should_run_with_the_multi_host_profile_when_a_file_app_test_project_opts_in()
     {
         await using var project = await ConsumerProject.CreateAsync(
             fixture.PackageVersion,
@@ -185,7 +168,10 @@ public sealed class ContractMultiHostTestRuntimeTests(HeadlessSdkPackageFixture 
             #:property HeadlessMultiHostTestRuntime=true
 
             Console.WriteLine($"server-gc={System.Runtime.GCSettings.IsServerGC};");
-            Console.WriteLine($"heap-count={AppContext.GetData("{{HeapCount}}")};");
+            foreach (var name in new[] { "{{HeapCount}}", "{{NoAffinitize}}", "{{CallCountingDelay}}", "{{CallCountThreshold}}" })
+            {
+                Console.WriteLine($"{name}={AppContext.GetData(name)};");
+            }
             """,
             Encoding.UTF8,
             TestContext.Current.CancellationToken
@@ -195,7 +181,10 @@ public sealed class ContractMultiHostTestRuntimeTests(HeadlessSdkPackageFixture 
 
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.Contains("server-gc=True;", result.Output, StringComparison.Ordinal);
-        Assert.Contains("heap-count=4;", result.Output, StringComparison.Ordinal);
+        Assert.Contains($"{HeapCount}=4;", result.Output, StringComparison.Ordinal);
+        Assert.Contains($"{NoAffinitize}=true;", result.Output, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($"{CallCountingDelay}=0;", result.Output, StringComparison.Ordinal);
+        Assert.Contains($"{CallCountThreshold}=100;", result.Output, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -327,6 +316,8 @@ public sealed class ContractMultiHostTestRuntimeTests(HeadlessSdkPackageFixture 
 
         var expected = new Dictionary<string, string>(_Profile, StringComparer.Ordinal) { [ServerGc] = "false" };
         Assert.Equal(expected, await ReadProfileAsync(project, "net10.0"));
+        // The built file shows only the last item, so check that the SDK did not add a second one.
+        Assert.Equal(expected, await EvaluateProfileItemsAsync(project, project.ProjectFilePath));
     }
 
     // The Web SDK's own ServerGarbageCollection default beats the template with or without the profile. For an
@@ -360,6 +351,35 @@ public sealed class ContractMultiHostTestRuntimeTests(HeadlessSdkPackageFixture 
         Assert.Equal("2", actual[HeapCount]);
     }
 
+    [Fact]
+    public async Task should_read_a_relative_template_path_when_the_build_starts_in_another_directory()
+    {
+        await using var project = await CreateExecutableAsync(
+            fixture,
+            "project-sdk",
+            "Headless.NET.Sdk.Test",
+            "net10.0",
+            properties: $"{OptIn}<UserRuntimeConfig>custom.template.json</UserRuntimeConfig>"
+        );
+        // Commands run in the root directory, so a project below it sees another working directory.
+        var nested = Directory.CreateDirectory(Path.Combine(project.RootDirectory, "nested")).FullName;
+        var nestedProject = Path.Combine(nested, "Nested.csproj");
+        File.Move(project.ProjectFilePath, nestedProject);
+        await File.WriteAllTextAsync(
+            Path.Combine(nested, "custom.template.json"),
+            $$"""{ "configProperties": { "{{HeapCount}}": 2 } }""",
+            Encoding.UTF8,
+            TestContext.Current.CancellationToken
+        );
+
+        var options = await EvaluateProfileItemsAsync(project, nestedProject);
+
+        // The template supplies the heap count, so the SDK adds only the other four.
+        var expected = new Dictionary<string, string>(_Profile, StringComparer.Ordinal);
+        expected.Remove(HeapCount);
+        Assert.Equal(expected, options);
+    }
+
     private async Task<ConsumerProject> CreateOverridingConsumerAsync(
         string consumptionMode,
         string packageId,
@@ -388,6 +408,30 @@ public sealed class ContractMultiHostTestRuntimeTests(HeadlessSdkPackageFixture 
         }
 
         return project;
+    }
+
+    private static async Task<Dictionary<string, string>> EvaluateProfileItemsAsync(
+        ConsumerProject project,
+        string projectFilePath
+    )
+    {
+        var result = await project.RunDotNetAsync(
+            $"msbuild {Quote(projectFilePath)} -getItem:RuntimeHostConfigurationOption -nologo"
+        );
+        Assert.True(result.ExitCode == 0, result.Output);
+        using var evaluation = JsonDocument.Parse(result.Output);
+
+        // ToDictionary throws on a second item for the same option.
+        return evaluation
+            .RootElement.GetProperty("Items")
+            .GetProperty("RuntimeHostConfigurationOption")
+            .EnumerateArray()
+            .Where(item => _Profile.ContainsKey(item.GetProperty("Identity").GetString()!))
+            .ToDictionary(
+                item => item.GetProperty("Identity").GetString()!,
+                item => item.GetProperty("Value").GetString()!,
+                StringComparer.Ordinal
+            );
     }
 
     private static async Task<Dictionary<string, string>> ReadProfileAsync(

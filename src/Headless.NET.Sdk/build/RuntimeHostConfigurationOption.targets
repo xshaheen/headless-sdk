@@ -23,13 +23,14 @@
     The consumer's own value wins. Exclude covers an item from the project or Directory.Build.props, and an
     item from Directory.Build.targets evaluates later and is written last. The .NET SDK lets any item
     override runtimeconfig.template.json, so a template that names the option has to be detected here.
+    ReadAllText resolves a relative path against the build's working directory, so the path is made absolute.
   -->
   <ItemGroup
     Label="Test Host Thread Pool"
     Condition="'$(IsTestProject)' == 'true'
       and '$(IsTestHarnessProject)' != 'true'
       and (!Exists('$(UserRuntimeConfig)')
-        or !$([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.Threading.ThreadPool.UnfairSemaphoreSpinLimit')))"
+        or !$([System.IO.File]::ReadAllText($([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(UserRuntimeConfig)'))).Contains('System.Threading.ThreadPool.UnfairSemaphoreSpinLimit')))"
   >
     <RuntimeHostConfigurationOption
       Include="System.Threading.ThreadPool.UnfairSemaphoreSpinLimit"
@@ -62,35 +63,35 @@
       Value="true"
       Condition="'$(ServerGarbageCollection)' == ''
         and (!Exists('$(UserRuntimeConfig)')
-          or !$([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.GC.Server')))"
+          or !$([System.IO.File]::ReadAllText($([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(UserRuntimeConfig)'))).Contains('System.GC.Server')))"
     />
     <RuntimeHostConfigurationOption
       Include="System.GC.HeapCount"
       Exclude="@(RuntimeHostConfigurationOption)"
       Value="4"
       Condition="!Exists('$(UserRuntimeConfig)')
-        or !$([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.GC.HeapCount'))"
+        or !$([System.IO.File]::ReadAllText($([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(UserRuntimeConfig)'))).Contains('System.GC.HeapCount'))"
     />
     <RuntimeHostConfigurationOption
       Include="System.GC.NoAffinitize"
       Exclude="@(RuntimeHostConfigurationOption)"
       Value="true"
       Condition="!Exists('$(UserRuntimeConfig)')
-        or !$([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.GC.NoAffinitize'))"
+        or !$([System.IO.File]::ReadAllText($([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(UserRuntimeConfig)'))).Contains('System.GC.NoAffinitize'))"
     />
     <RuntimeHostConfigurationOption
       Include="System.Runtime.TieredCompilation.CallCountingDelayMs"
       Exclude="@(RuntimeHostConfigurationOption)"
       Value="0"
       Condition="!Exists('$(UserRuntimeConfig)')
-        or !$([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.Runtime.TieredCompilation.CallCountingDelayMs'))"
+        or !$([System.IO.File]::ReadAllText($([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(UserRuntimeConfig)'))).Contains('System.Runtime.TieredCompilation.CallCountingDelayMs'))"
     />
     <RuntimeHostConfigurationOption
       Include="System.Runtime.TieredCompilation.CallCountThreshold"
       Exclude="@(RuntimeHostConfigurationOption)"
       Value="100"
       Condition="!Exists('$(UserRuntimeConfig)')
-        or !$([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.Runtime.TieredCompilation.CallCountThreshold'))"
+        or !$([System.IO.File]::ReadAllText($([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(UserRuntimeConfig)'))).Contains('System.Runtime.TieredCompilation.CallCountThreshold'))"
     />
   </ItemGroup>
 </Project>
