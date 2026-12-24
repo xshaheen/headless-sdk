@@ -13,7 +13,7 @@ namespace Headless.NET.Sdk.Tests.Integrations;
 
 public abstract partial class ContractConsumerBehaviorTests
 {
-    // The PackageReference restore bootstrap the README documents, verbatim.
+    // The PackageReference restore bootstrap that docs/llms/consumption-modes.md documents, verbatim.
     private protected const string RestoreBootstrapDirectoryBuildProps = """
         <Project>
           <PropertyGroup>

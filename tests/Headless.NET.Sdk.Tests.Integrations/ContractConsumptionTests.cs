@@ -249,12 +249,12 @@ public sealed class ContractConsumptionTests(HeadlessSdkPackageFixture fixture) 
         Assert.DoesNotContain("Headless.NET.Sdk.Analyzers.editorconfig", contract, StringComparison.OrdinalIgnoreCase);
     }
 
-    // The Test SDK README's PackageReference example, copied as written with the root README's
-    // restore bootstrap, must build. NuGet evaluates a project for restore with
+    // The Test SDK README's PackageReference example, copied as written with the restore
+    // bootstrap from docs/llms/consumption-modes.md, must build. NuGet evaluates a project for restore with
     // ExcludeRestorePackageImports=true, so the package's OutputType=Exe default is invisible there;
-    // the example declares it, or restore plans a library and skips the net8.0 apphost pack that a
-    // .NET 10 SDK does not bundle. The restore-time evaluation fails the same way on any host, while
-    // the build fails only where that apphost pack is missing.
+    // the example declares it, or restore plans a library and skips the apphost pack. The build then
+    // fails only for a target framework whose apphost the .NET SDK does not bundle, such as net8.0 on
+    // the .NET 10 SDK, so the restore-time evaluation is asserted directly.
     [Fact]
     public async Task should_build_the_readme_package_reference_example_when_a_test_project_copies_it()
     {
@@ -266,7 +266,7 @@ public sealed class ContractConsumptionTests(HeadlessSdkPackageFixture fixture) 
             )
             .Replace("x.y.z", fixture.PackageVersion, StringComparison.Ordinal);
         var restoreBootstrap = ReadReadmeXmlBlock(
-            Path.Combine(repositoryRoot, "README.md"),
+            Path.Combine(repositoryRoot, "docs", "llms", "consumption-modes.md"),
             "<Project>",
             "<NuGetAuditMode>"
         );

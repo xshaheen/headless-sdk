@@ -1,35 +1,35 @@
 # Headless.NET.Sdk.WindowsDesktop
 
-The WPF and Windows Forms wrapper: `Microsoft.NET.Sdk.WindowsDesktop` plus the complete Headless build baseline. It is available to any compatible .NET project and is not specific to Headless Framework.
+`Headless.NET.Sdk.WindowsDesktop` is an MSBuild SDK for WPF and Windows Forms projects. It builds on `Microsoft.NET.Sdk.WindowsDesktop`. It has the complete Headless baseline: analyzers, banned APIs, NuGet audit, warnings as errors on CI, and packaging defaults. It does not need the `Headless.NET.Sdk` package. It works in any compatible .NET project.
 
 ## Use
 
-Headless does not restrict `TargetFramework`; `Microsoft.NET.Sdk.WindowsDesktop` and the installed Windows targeting packs determine compatibility.
+Use the package version for `x.y.z`. A Windows Forms project sets `UseWindowsForms` in place of `UseWPF`.
 
 ```xml
 <Project Sdk="Headless.NET.Sdk.WindowsDesktop/x.y.z">
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 </Project>
 ```
 
-Direct PackageReference consumption uses `Microsoft.NET.Sdk.WindowsDesktop`:
+With a PackageReference, the project uses `Microsoft.NET.Sdk`, still sets `UseWPF` or `UseWindowsForms`, and also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md#restore-bootstrap). `Microsoft.NET.Sdk.WindowsDesktop` in the project's `Sdk` attribute reports NETSDK1137, which fails CI and AI-agent builds.
 
-```xml
-<PackageReference Include="Headless.NET.Sdk.WindowsDesktop" Version="x.y.z" PrivateAssets="all" />
-```
+## Windows desktop defaults
 
-Additional-SDK, `global.json` MSBuild SDK resolution, and .NET 10 or later `#:sdk Headless.NET.Sdk.WindowsDesktop@x.y.z` consumption are also supported. See the [family consumption reference](https://github.com/xshaheen/headless-sdk#consumption-modes).
+- `IsPackable` is `true`.
+- CA2007, which requires `ConfigureAwait`, is off. `HeadlessEnforceConfigureAwait=true` turns it on for a library.
 
-For a .NET 10 or later file app, this wrapper preserves the Headless Windows Desktop identity over the base
-Microsoft SDK. A single source file cannot author WPF or Windows Forms project items, and importing
-the legacy Windows Desktop wrapper there would only produce NETSDK1137 and NETSDK1106. Normal
-projects continue to use `Microsoft.NET.Sdk.WindowsDesktop` with `UseWPF` or `UseWindowsForms`.
+## More information
 
-## Windows Desktop contract
+- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
+- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/properties.md)
+- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/analyzers.md)
+- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/ci-and-restore.md)
+- [Packaging and runtime defaults](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/packaging.md)
 
-The package sets `HeadlessSdkProjectType=WindowsDesktop` and defaults `IsPackable=true`. Consumers still select `UseWPF` or `UseWindowsForms` and a compatible Windows TFM. Use `HeadlessEnforceConfigureAwait=true` when a library must surface `CA2007` for synchronization-context correctness.
+## License
 
-The package preserves the mandatory Headless analyzer infrastructure, configurable banned-API policy, audit, CI, symbol, SBOM, and direct-opt-in policies. It is self-contained and ships no `buildTransitive` assets.
+This package has no license. The source is public to read, but no one is granted the right to use, modify, or redistribute it.

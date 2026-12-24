@@ -1,34 +1,39 @@
 # Headless.NET.Sdk.BlazorWebAssembly
 
-The Blazor WebAssembly wrapper: `Microsoft.NET.Sdk.BlazorWebAssembly` plus the complete Headless build baseline. It is available to any compatible .NET project and is not specific to Headless Framework.
+`Headless.NET.Sdk.BlazorWebAssembly` is an MSBuild SDK for Blazor WebAssembly apps. It builds on `Microsoft.NET.Sdk.BlazorWebAssembly`. It has the complete Headless baseline: analyzers, banned APIs, NuGet audit, warnings as errors on CI, and packaging defaults. It does not need the `Headless.NET.Sdk` package. It works in any compatible .NET project.
 
 ## Use
 
-Headless does not restrict `TargetFramework`; `Microsoft.NET.Sdk.BlazorWebAssembly` and the installed targeting packs or workloads determine compatibility.
+Use the package version for `x.y.z`.
 
 ```xml
 <Project Sdk="Headless.NET.Sdk.BlazorWebAssembly/x.y.z">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+  </ItemGroup>
 </Project>
 ```
 
-Direct PackageReference consumption uses `Microsoft.NET.Sdk.BlazorWebAssembly`:
+The app must reference `Microsoft.AspNetCore.Components.WebAssembly`, as it does with Microsoft's SDK. Without it, the build fails with CS0234.
 
-```xml
-<PackageReference Include="Headless.NET.Sdk.BlazorWebAssembly" Version="x.y.z" PrivateAssets="all" />
-```
+With a Headless PackageReference, the project uses `Microsoft.NET.Sdk.BlazorWebAssembly` and also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md#restore-bootstrap).
 
-Additional-SDK, `global.json` MSBuild SDK resolution, and .NET 10 or later `#:sdk Headless.NET.Sdk.BlazorWebAssembly@x.y.z` consumption are also supported. See the [family consumption reference](https://github.com/xshaheen/headless-sdk#consumption-modes).
+## Blazor WebAssembly defaults
 
-For a .NET 10 or later file app, this wrapper preserves the Headless Blazor identity over the base Microsoft
-SDK. A single source file cannot author Blazor project items, and the specialized SDK assumes browser
-workload references and Native AOT behavior that the generated file project cannot satisfy. Normal
-Blazor WebAssembly projects retain their specialized Microsoft SDK behavior.
+- `IsPackable` is `false`.
+- `HeadlessSymbolFormat` is `none`. Embedded symbols would make the browser download larger and expose debug data.
 
-## Blazor WebAssembly contract
+## More information
 
-The package sets `HeadlessSdkProjectType=BlazorWebAssembly` and defaults `IsPackable=false`. `HeadlessSymbolFormat` defaults to `none`: embedded PDBs would otherwise survive into the browser `_framework` payload, increasing download size and exposing debug data.
+- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
+- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/properties.md)
+- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/analyzers.md)
+- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/ci-and-restore.md)
 
-The package preserves the mandatory Headless analyzer infrastructure, configurable banned-API policy, audit, CI, SBOM, and direct-opt-in policies. It is self-contained and ships no `buildTransitive` assets.
+## License
+
+This package has no license. The source is public to read, but no one is granted the right to use, modify, or redistribute it.
