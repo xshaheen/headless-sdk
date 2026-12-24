@@ -389,7 +389,8 @@ dotnet_diagnostic.CA1863.severity = none
 # CA2000: Dispose objects before losing scope — the rule follows an object through the methods that
 # create or receive it, three calls deep by default, and that search is among the most expensive
 # analysis in a build. Two calls deep costs less and still finds an object that one factory method gets
-# from another; one call deep would miss it.
+# from another; one call deep would miss it. Headless.NET.Sdk.LocalBuild.editorconfig lowers both to
+# one in local builds, where CI and agent builds still catch that leak.
 dotnet_code_quality.CA2000.max_interprocedural_method_call_chain = 2
 dotnet_code_quality.CA2000.max_interprocedural_lambda_or_local_function_call_chain = 2
 # CA2002: keeps the error severity of the disabled MT1001/MT1002

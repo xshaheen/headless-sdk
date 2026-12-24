@@ -1,0 +1,11 @@
+is_global = true
+global_level = 1
+
+# Added only to builds that are neither CI nor driven by an AI agent (SupportMandatoryAnalyzers.targets).
+
+# CA2000: Dispose objects before losing scope — following an object is among the most expensive
+# analysis in a build. One call deep keeps the common leaks visible in the inner loop; CI and agent
+# builds keep the deeper search from Headless.NET.Sdk.Analyzers.editorconfig, so a leak that passes
+# through two factory methods is still reported before merge.
+dotnet_code_quality.CA2000.max_interprocedural_method_call_chain = 1
+dotnet_code_quality.CA2000.max_interprocedural_lambda_or_local_function_call_chain = 1

@@ -143,6 +143,15 @@
       Condition="'$(HeadlessEnforceConfigureAwait)' == 'true'"
     />
 
+    <!-- A local build trades CA2000 search depth for speed; the CI and agent warning gates keep it. -->
+    <EditorConfigFiles Remove="$(MSBuildThisFileDirectory)../configurations/Headless.NET.Sdk.LocalBuild.editorconfig" />
+    <EditorConfigFiles
+      Include="$(MSBuildThisFileDirectory)../configurations/Headless.NET.Sdk.LocalBuild.editorconfig"
+      Condition="'$(_HeadlessIsKnownCiEnvironment)' != 'true'
+        and '$(ContinuousIntegrationBuild)' != 'true'
+        and '$(HeadlessIsLlmContext)' != 'true'"
+    />
+
     <EditorConfigFiles Remove="$(MSBuildThisFileDirectory)../configurations/Headless.NET.Sdk.SingleFileApp.editorconfig" />
     <EditorConfigFiles
       Include="$(MSBuildThisFileDirectory)../configurations/Headless.NET.Sdk.SingleFileApp.editorconfig"
