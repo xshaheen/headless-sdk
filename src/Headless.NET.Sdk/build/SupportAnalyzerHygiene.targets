@@ -10,4 +10,28 @@
       <Analyzer Remove="@(Analyzer)" Condition="'%(FileName)' == 'Moq.CodeAnalysis'" />
     </ItemGroup>
   </Target>
+
+  <!--
+    Asp.Versioning's analyzers check how a project declares API versions, and they are slow. They reach every
+    project that restores one of its packages through another reference, because the .NET SDK passes the
+    compiler the analyzers of all restored packages, also those a dependency excludes. Keep them only where the
+    project references an Asp.Versioning package itself or asks for them. EnableApiVersioningAnalyzers is
+    Asp.Versioning's own switch; its packages act on `false`, and Headless changes what an empty value means.
+  -->
+  <Target
+    Name="HeadlessRemoveIndirectApiVersioningAnalyzers"
+    BeforeTargets="CoreCompile"
+    Condition="'$(EnableApiVersioningAnalyzers)' == ''"
+  >
+    <ItemGroup>
+      <_HeadlessApiVersioningReference
+        Include="@(PackageReference)"
+        Condition="$([System.String]::Copy('%(PackageReference.Identity)').StartsWith('Asp.Versioning', StringComparison.OrdinalIgnoreCase))"
+      />
+      <Analyzer
+        Remove="@(Analyzer)"
+        Condition="'@(_HeadlessApiVersioningReference)' == '' and $([System.String]::Copy('%(Analyzer.NuGetPackageId)').StartsWith('Asp.Versioning', StringComparison.OrdinalIgnoreCase))"
+      />
+    </ItemGroup>
+  </Target>
 </Project>

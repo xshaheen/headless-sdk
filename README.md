@@ -287,6 +287,7 @@ the listed default; explicit values win unless the behavior is identified as man
 | `GenerateDocumentationFile` | `true` (`false` for test and test-harness projects) | Emits XML documentation files for libraries and apps, and skips them by default for non-packable test/test-harness projects. An explicit value wins. |
 | `HeadlessEnforceConfigureAwait` | `false` | Set `true` to enable CA2007 through the shipped analyzer profile. |
 | `DisableSponsorLink` | enabled unless `false` | Set `false` to retain SponsorLink and Moq analyzers that Headless removes by default. |
+| `EnableApiVersioningAnalyzers` | on only with a direct `Asp.Versioning.*` package reference | Asp.Versioning's own switch for its analyzers, which otherwise run in every project that gets one of its packages through another package or project. Set `true` to run them without a direct reference, or `false` to turn them off everywhere. |
 | `DisableSupportBannedSymbols` | `false` | Set `true` to omit all shipped banned-symbol lists. The banned-API analyzer package remains available. |
 | `IncludeDefaultBannedSymbols` | `true` | Set `false` to omit the general .NET banned-symbol list. |
 | `BannedNewtonsoftJsonSymbols` | `true` | Set `false` to permit Newtonsoft.Json APIs while retaining the general list. |
