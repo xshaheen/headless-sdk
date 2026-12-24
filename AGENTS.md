@@ -4,10 +4,10 @@
 
 **headless-sdk** builds the Headless MSBuild SDK family: `Headless.NET.Sdk` plus its `.Web`, `.Test`, `.Razor`, `.BlazorWebAssembly`, and `.WindowsDesktop` satellites. The packages ship no compiled code, only MSBuild props and targets, injected analyzer configs, banned-symbol lists, and scaffold files. Any .NET repository can consume them. headless-framework is one consumer: it pins a version in `global.json`, so a change here reaches it only after a release and a pin bump.
 
-The product is the consumer contract, and the README's **Support contract** section is its source of truth. Read that section before you change anything under `src/`. Two consequences guide most decisions:
+The product is the consumer contract, and the README's **Support contract** section is its source of truth. `docs/` holds the detail behind it, one page per topic. Read both before you change anything under `src/`. Two consequences guide most decisions:
 
 - **Every consumption mode is first-class.** A change must behave the same under PackageReference and MSBuild-SDK consumption, in single- and multi-targeting builds, and for every satellite. Prove it with a consumer-build test, not by reading the targets.
-- **Policies are not consumer knobs.** Analyzer infrastructure and quality gates stay on. Add an opt-out only where the README already documents one, such as the banned-symbol lists. The local inner-loop switches `RunAnalyzersDuringBuild` and `RunAnalyzersDuringLiveAnalysis` are honored only outside CI and AI-agent builds, which force them back on.
+- **Policies are not consumer knobs.** Analyzer infrastructure and quality gates stay on. Add an opt-out only where `docs/properties.md` already documents one, such as the banned-symbol lists. The local inner-loop switches `RunAnalyzersDuringBuild` and `RunAnalyzersDuringLiveAnalysis` are honored only outside CI and AI-agent builds, which force them back on.
 
 ## Where a change lands
 
@@ -25,7 +25,7 @@ A change that works in the one consumer build you tried is often wrong in the ot
 - **Shipped policy files.** Severities in the injected editorconfigs (plus the regenerated root `.editorconfig` and `AnalyzerRulesAtPackageDefaults.txt`), the `BannedSymbols*.txt` lists and their opt-out properties, and the scaffold templates.
 - **Build contexts.** Local, CI (`ContinuousIntegrationBuild`: warnings as errors, locked restore), and AI-agent builds (`SupportDetectLlmContext.props`).
 - **Platforms.** Linux shards, Windows smoke (`WindowsDesktop`), and macOS smoke, which runs only in Publish.
-- **Docs.** The README's Support contract and consumption sections, and the package README of each satellite touched.
+- **Docs.** The README's Support contract, the matching page in `docs/`, and the package README of each satellite touched.
 
 ## Build and test
 

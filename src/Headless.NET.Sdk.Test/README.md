@@ -1,47 +1,24 @@
 # Headless.NET.Sdk.Test
 
-The Microsoft Testing Platform wrapper: `Microsoft.NET.Sdk` plus the complete Headless build baseline and test classification. It is available to any compatible .NET project and is not specific to Headless Framework.
+`Headless.NET.Sdk.Test` is an MSBuild SDK for test projects that run on Microsoft Testing Platform. It builds on `Microsoft.NET.Sdk` and does not support VSTest. It has the complete Headless baseline: analyzers, banned APIs, NuGet audit, warnings as errors on CI, and packaging defaults. It does not need the `Headless.NET.Sdk` package. It works in any compatible .NET project.
 
 ## Use
 
-Headless does not restrict `TargetFramework`; the Microsoft SDK, Microsoft Testing Platform, and the consumer-selected test framework determine compatibility.
-
-The SDK supplies the MTP host extensions; the consumer chooses its test framework:
+Use the package version for `x.y.z`. The project chooses its own test framework. This one uses xUnit v3:
 
 ```xml
 <Project Sdk="Headless.NET.Sdk.Test/x.y.z">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
+
   <ItemGroup>
-    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.1" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
 </Project>
 ```
 
-Direct PackageReference consumption uses `Microsoft.NET.Sdk` and declares `OutputType`:
-
-```xml
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <OutputType>Exe</OutputType>
-  </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="Headless.NET.Sdk.Test" Version="x.y.z" PrivateAssets="all" />
-    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.1" />
-  </ItemGroup>
-</Project>
-```
-
-NuGet restore does not load package build assets, so in this mode restore never sees the package's
-`OutputType=Exe` default. Without the declaration, restore plans a library, skips the apphost pack
-for the target framework, and the build fails with MSB3030 when the SDK does not bundle that
-apphost (for example, `net8.0` built by the .NET 10 SDK). The SDK forms set the default before
-restore and need no declaration.
-
-When `dotnet test` runs under the .NET 10 or .NET 11 SDK, the repository must select Microsoft Testing
-Platform in `global.json`. Add this top-level entry alongside the existing `sdk` configuration:
+`global.json` must also select the test runner, beside any `sdk` entry:
 
 ```json
 {
@@ -51,51 +28,46 @@ Platform in `global.json`. Add this top-level entry alongside the existing `sdk`
 }
 ```
 
-Without it, these SDKs route `dotnet test` through VSTest and the MTP project rejects the command. The `DOTNET_TEST_RUNNER` environment variable (.NET 11 SDK) overrides the `global.json` entry for one session.
-This is a command-host requirement, not a restriction on the test project's `TargetFramework`.
+Without that entry, `dotnet test` uses VSTest and the project rejects the run.
 
-Additional-SDK, `global.json` MSBuild SDK resolution, and .NET 10 or later `#:sdk Headless.NET.Sdk.Test@x.y.z` consumption are also supported. See the [family consumption reference](https://github.com/xshaheen/headless-sdk#consumption-modes).
+### PackageReference
 
-## Coverage settings
+With a PackageReference, the project must set `OutputType`, because NuGet restore cannot see the package's default:
 
-The package owns the coverage denominator policy in
-`configurations/default.runsettings`. `HeadlessCoverageSettingsPath` evaluates to the absolute path
-of that packaged file. When a project-evaluated test run sets `EnableCodeCoverage=true`, the SDK
-adds `--coverage` and exactly one `--coverage-settings` argument using that property.
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
 
-Microsoft Testing Platform's `--test-modules` mode runs prebuilt assemblies without project
-evaluation, so it cannot receive SDK-injected `TestingPlatformCommandLineArguments`. External build
-tooling should query the project, capture the single-line result, and pass the value explicitly:
-
-```text
-dotnet msbuild tests/MyProject.Tests/MyProject.Tests.csproj -getProperty:HeadlessCoverageSettingsPath -nologo -v:quiet
-dotnet test --test-modules 'tests/**/bin/Release/**/*.Tests.dll' --root-directory <repository-root> --minimum-expected-tests 1 --coverage --coverage-settings "<value-from-the-command-above>"
+  <ItemGroup>
+    <PackageReference Include="Headless.NET.Sdk.Test" Version="x.y.z" PrivateAssets="all" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
+  </ItemGroup>
+</Project>
 ```
 
-Resolve the property from one representative test project after restore. Treat the result as a
-fully qualified path and verify that it exists before invoking the module runner; do not copy or
-maintain a consumer-owned runsettings file.
+This mode also needs the [restore bootstrap](https://github.com/xshaheen/headless-sdk/blob/main/docs/consumption-modes.md#restore-bootstrap).
 
-On a Linux or macOS build host, a build that leaves `EnableCodeCoverage` unset or `false` keeps the coverage extension but does not
-copy its native profilers (`runtimes/*/native`, about 43 MB per test project) into the output or
-list them in `*.deps.json`. `--coverage` stays a valid run-time option. With the packaged coverage
-settings on Linux and macOS, coverage instruments managed modules statically and does not load those
-profilers, so a module runner that passes `--coverage` to such a build collects the same coverage.
-Windows build hosts still copy the profilers, because Windows coverage may load them.
+## Test defaults
 
-## Test contract
+- The project is an executable test host. It is not packed or published.
+- Every run writes a TRX report and fails if it finds no tests.
+- Coverage is on in CI builds. Crash and hang dumps are on in CI and AI-agent builds.
+- The SDK sets the versions of the TRX, coverage, crash dump, hang dump, retry, and hot reload extensions.
+- Analyzer rules that do not suit test code are off or relaxed.
+- Idle thread-pool workers sleep at once. This saves CPU but affects tests that measure latency.
 
-- Executable MTP host by default (PackageReference consumers declare `OutputType=Exe`; see above), with `IsTestProject=true`, `IsPackable=false`, and `IsPublishable=false`.
-- Microsoft Testing Platform only; VSTest and `Microsoft.NET.Test.Sdk` are not injected.
-- Restore-visible crash dump, hang dump, hot reload, retry, TRX, and coverage extensions.
-- Default TRX output, crash and hang dumps on CI and in AI-agent builds (`EnableTestDumps`; an explicit value wins), and `MinimumExpectedTests=1`. Set it to a positive value to change the MTP guard, or `0` to omit only the SDK-supplied argument; omission does not guarantee that a zero-test run succeeds. `EnableDefaultTestSettings=false` removes all SDK-owned MTP arguments.
-- A direct supported xUnit v3 package reference adds `XUNIT_GENERATED_DISABLE_WARNINGS` once while preserving other constants; xUnit v3 4.0.1 and later then suppress warnings in their generated code. Set `EnableXunitEntryPointDisableWarnings=false` to opt out; test-project classification alone does not enable it.
-- Coverage enabled on CI, with `HeadlessCoverageSettingsPath` exposing the packaged denominator policy, and analyzer work skipped during the test-build phase unless explicitly retained.
-- Idle thread-pool workers sleep at once instead of spinning first (`System.Threading.ThreadPool.UnfairSemaphoreSpinLimit=0` in `runtimeconfig.json`), which saves CPU but slows worker wake-up. A project whose tests measure latency or thread-pool throughput sets its own value with a `RuntimeHostConfigurationOption` item; see [Idle thread-pool workers in test hosts](https://github.com/xshaheen/headless-sdk#idle-thread-pool-workers-in-test-hosts).
-- Mandatory Headless analyzer infrastructure, configurable banned-API policy, and mandatory audit and CI policies with narrow test-code severity relaxations.
+[Testing](https://github.com/xshaheen/headless-sdk/blob/main/docs/testing.md) explains these defaults, test harness libraries, and coverage for tools that run test assemblies directly.
 
-The package is self-contained and ships no `buildTransitive` assets.
+## More information
 
-A shared harness library, which test projects reference but which holds no tests of its own, sets `IsTestHarnessProject=true` with this SDK or the base SDK. It receives the test analysis defaults and builds as a library: the SDK sets `OutputType=Library`, `IsTestProject=false`, and `IsTestingPlatformApplication=false`, overriding an explicit value, so a solution-wide `dotnet test` does not try to run it. Reference `xunit.v3.extensibility.core` from a harness, not `xunit.v3` or an `xunit.v3.mtp-*` runner package, because xUnit's runner packages fail any build that is not an executable.
+- [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
+- [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/properties.md)
+- [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/analyzers.md)
+- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/ci-and-restore.md)
 
-The SDK owns the versions of its six implicit MTP extensions. Central Package Management consumers must not declare `PackageVersion` entries for those extension IDs; test-framework versions remain consumer-owned and centrally manageable.
+## License
+
+This package has no license. The source is public to read, but no one is granted the right to use, modify, or redistribute it.
