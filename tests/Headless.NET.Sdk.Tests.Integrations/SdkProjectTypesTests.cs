@@ -473,6 +473,35 @@ public sealed class SdkProjectTypesTests(HeadlessSdkPackageFixture fixture) : Sd
         Assert.Equal(isPackable, properties["IsPackable"]);
     }
 
+    // The .NET SDK reports NETSDK1137 for a project built on Microsoft.NET.Sdk.WindowsDesktop. The
+    // Headless wrapper makes that import, so the consumer cannot act on the warning, and the CI gate
+    // would fail every Windows desktop build on it.
+    [Theory]
+    [InlineData("UseWPF")]
+    [InlineData("UseWindowsForms")]
+    public async Task should_build_without_warnings_when_windows_desktop_sdk_builds_on_ci(string desktopProperty)
+    {
+        await using var project = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: $"Headless.NET.Sdk.WindowsDesktop/{fixture.PackageVersion}",
+            targetFramework: "net8.0-windows",
+            includePackageReference: false,
+            extraProperties: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [desktopProperty] = "true",
+                ["EnableWindowsTargeting"] = "true",
+            }
+        );
+
+        var build = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} -p:ContinuousIntegrationBuild=true -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+
+        Assert.True(build.ExitCode == 0, build.Output);
+        Assert.DoesNotContain("NETSDK1137", build.Output, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("Headless.NET.Sdk.Web")]
     [InlineData("Headless.NET.Sdk.BlazorWebAssembly")]
