@@ -323,6 +323,8 @@ the listed default; explicit values win unless the behavior is identified as man
 | `DisablePackageLogo` | `false` | Prevents automatic `logo.png` discovery and packing. |
 | `HeadlessPackageIconPath` | unset | Packs this file, relative to the project or absolute, as the package icon instead of a discovered `logo.png`. Use it when the icon lives outside the project and solution directories, such as a repository `assets/` folder. An explicit `PackageIcon` still wins. |
 | `DisableSupportCopyright` | `false` | Prevents Headless copyright generation. |
+| `Copyright` | `Copyright © <Company>` | Goes into the assembly and the package. Without a `Company`, it names `Authors`, then the assembly. It has no build year, because a year from the clock would make one commit build different binaries in different years. An explicit value wins. |
+| `CopyrightYearStart` | unset | Adds this year to the default `Copyright`: `2024` gives `Copyright © <Company> 2024`. For a range, set `Copyright` yourself. |
 | `DisableSupportEmbedBinlog` | `false` | Prevents Headless configuration inputs from being embedded in binlogs. |
 | `DisableSupportWebContainer` | `false` | Prevents Web container defaults from being evaluated. |
 | `EnableSdkContainerSupport` | `true` for Web projects on GitHub Actions | Enables the Microsoft SDK container targets; an explicit value wins. |

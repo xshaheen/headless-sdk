@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -753,22 +752,29 @@ public sealed class SdkPackageAssetsTests(HeadlessSdkPackageFixture fixture) : S
         );
     }
 
-    [Fact]
-    public async Task should_derive_copyright_from_company_when_not_explicitly_set()
+    [Theory]
+    [InlineData("", "Copyright © Headless Contoso")]
+    [InlineData("2020", "Copyright © Headless Contoso 2020")]
+    public async Task should_derive_copyright_without_the_build_year_when_not_explicitly_set(
+        string copyrightYearStart,
+        string expected
+    )
     {
-        // SupportCopyright.targets builds Copyright as "Copyright © <Company> <year>" when unset.
+        // Copyright is compiled into the assembly, so a year read from the clock would make one commit
+        // build different binaries in different years.
         await using var project = await ConsumerProject.CreateAsync(
             fixture.PackageVersion,
             fixture.PackageSourceDirectory,
-            extraProperties: new Dictionary<string, string>(StringComparer.Ordinal) { ["Company"] = "Headless Contoso" }
+            extraProperties: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Company"] = "Headless Contoso",
+                ["CopyrightYearStart"] = copyrightYearStart,
+            }
         );
 
         var properties = await project.EvaluateHeadlessPropertiesAsync();
 
-#pragma warning disable RS0030 // wall-clock: SupportCopyright.targets reads the evaluating machine's clock
-        var currentYear = DateTime.UtcNow.Year.ToString(CultureInfo.InvariantCulture);
-#pragma warning restore RS0030
-        Assert.Equal($"Copyright © Headless Contoso {currentYear}", properties["Copyright"]);
+        Assert.Equal(expected, properties["Copyright"]);
     }
 
     [Fact]
@@ -782,6 +788,7 @@ public sealed class SdkPackageAssetsTests(HeadlessSdkPackageFixture fixture) : S
             {
                 ["Company"] = "Headless Contoso",
                 ["Copyright"] = "All rights reserved by Acme",
+                ["CopyrightYearStart"] = "2020",
             }
         );
 
