@@ -78,7 +78,7 @@ On GitHub Actions, a Web project gets defaults for the .NET SDK's container publ
 
 ## Runtime defaults
 
-**Newer runtimes.** Executables that are neither test nor Web projects set `RollForward=LatestMajor`, so they run on a newer major version of .NET when theirs is missing. Web projects keep the .NET default. A server without the right runtime fails to start and does not serve traffic on an untested version.
+**Newer runtimes.** Executables that are neither test nor Web projects set `RollForward=Major`, so they run on the next newer major version of .NET when theirs is missing. When theirs is installed, they run on it. `RollForward=LatestMajor` always picks the newest installed version. Web projects keep the .NET default. A server without the right runtime fails to start and does not serve traffic on an untested version.
 
 **Strict JSON.** `HeadlessEnableStrictSystemTextJsonRuntimeDefaults=true` makes `System.Text.Json` respect required constructor parameters and nullable annotations, on `net9.0` and later. It is off by default because the switches affect the whole process and can break third-party serializers.
 

@@ -164,7 +164,8 @@
   </PropertyGroup>
 
   <!--
-    Allow apps to run on a newer major .NET runtime if their pinned major isn't installed.
+    Allow apps to run on a newer major .NET runtime if their pinned major isn't installed. Major does
+    that; LatestMajor would pick the newest installed major even when the pinned one is present.
     Applied to non-test, non-Web projects: it is what tools and desktop executables (Exe and WinExe)
     need, and an inert no-op for libraries (RollForward only affects the runtime host, and libraries
     emit no runtimeconfig.json). Gating on OutputType is deliberately avoided so WinExe desktop apps
@@ -181,7 +182,7 @@
       and '$(IsTestHarnessProject)' != 'true'
       and '$(UsingMicrosoftNETSdkWeb)' != 'true' "
   >
-    <RollForward>LatestMajor</RollForward>
+    <RollForward>Major</RollForward>
   </PropertyGroup>
 
   <!--

@@ -36,7 +36,7 @@ A PackageReference also needs the [restore bootstrap](https://github.com/xshahee
 - Six analyzer packages and every .NET analyzer category run in each build.
 - Three banned-API lists cover error-prone .NET APIs, Newtonsoft.Json, and .NET guard helpers such as `ArgumentNullException.ThrowIfNull`. Each list can be turned off.
 - NuGet audit checks direct and transitive dependencies. Its findings are warnings by default.
-- Console executables are packed as .NET tools. Executables other than web apps run on newer major runtimes.
+- Console executables are packed as .NET tools. Executables other than web apps run on a newer major runtime when theirs is missing.
 - Packages embed their debug symbols.
 - `Copyright` defaults to `Copyright © <Company>`, without a build year.
 - Local builds leave the commit out of the assembly, so a new commit does not recompile every project.

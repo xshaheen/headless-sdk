@@ -596,7 +596,7 @@ class Foo { }
 
         var properties = await project.EvaluateHeadlessPropertiesAsync();
 
-        Assert.Equal("LatestMajor", properties["RollForward"]);
+        Assert.Equal("Major", properties["RollForward"]);
         Assert.Equal("true", properties["PackAsTool"]);
         Assert.Equal("Headless.NET.Sdk", properties["HeadlessSdkName"]);
         Assert.Equal("Default", properties["HeadlessSdkProjectType"]);
@@ -614,6 +614,38 @@ class Foo { }
 
         var overrides = await libraryProject.EvaluateHeadlessPropertiesAsync("-p:EnablePackageValidation=false");
         Assert.Equal("false", overrides["EnablePackageValidation"]);
+    }
+
+    [Fact]
+    public async Task should_run_on_the_target_runtime_when_a_newer_major_is_also_installed()
+    {
+        await using var project = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: $"Headless.NET.Sdk/{fixture.PackageVersion}",
+            targetFramework: "net10.0",
+            includePackageReference: false,
+            outputType: "Exe",
+            additionalFiles: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Program.cs"] =
+                    "namespace ConsumerProject; internal static class Program { private static void Main() => System.Console.WriteLine($\"runtime={System.Environment.Version.Major}\"); }",
+            }
+        );
+
+        var runtimes = (await project.RunDotNetAsync("--list-runtimes")).Output;
+        Assert.SkipUnless(
+            runtimes.Contains("Microsoft.NETCore.App 10.", StringComparison.Ordinal)
+                && runtimes.Contains("Microsoft.NETCore.App 11.", StringComparison.Ordinal),
+            "Needs the .NET 10 and .NET 11 runtimes side by side."
+        );
+
+        var result = await project.RunDotNetAsync(
+            $"run --project {Quote(project.ProjectFilePath)} -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+
+        Assert.True(result.ExitCode == 0, result.Output);
+        Assert.Contains("runtime=10", result.Output, StringComparison.Ordinal);
     }
 
     [Fact]
