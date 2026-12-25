@@ -1,6 +1,6 @@
 <Project>
   <!-- The named Headless quality baseline is authoritative after the consumer project body. -->
-  <PropertyGroup Condition="'$(IsBuildTaskProject)' != 'true'">
+  <PropertyGroup Condition="'$(_HeadlessOwnsAnalyzerSwitches)' == 'true'">
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
@@ -11,8 +11,9 @@
     RunAnalyzersDuringLiveAnalysis=false (keep build analysis). Roslyn reads those two only while
     RunAnalyzers is empty (Microsoft.Managed.Core.targets, _SkipAnalyzers), so a local build clears
     RunAnalyzers: a consumer RunAnalyzers=false still cannot turn analysis off wholesale.
+    A project that a tool generated keeps its own values here and below (SupportQualityGate.targets).
   -->
-  <PropertyGroup Condition="'$(IsBuildTaskProject)' != 'true'">
+  <PropertyGroup Condition="'$(_HeadlessOwnsAnalyzerSwitches)' == 'true'">
     <RunAnalyzers></RunAnalyzers>
     <RunAnalyzersDuringBuild Condition="'$(RunAnalyzersDuringBuild)' == ''">true</RunAnalyzersDuringBuild>
     <RunAnalyzersDuringLiveAnalysis Condition="'$(RunAnalyzersDuringLiveAnalysis)' == ''"
@@ -23,12 +24,7 @@
     CI and AI-agent builds are where the warning gate is enforced, so they always run analyzers;
     an agent ignoring a consumer opt-out is what keeps its session from leaving findings for CI.
   -->
-  <PropertyGroup
-    Condition=" '$(IsBuildTaskProject)' != 'true'
-      and ('$(_HeadlessIsKnownCiEnvironment)' == 'true'
-        or '$(ContinuousIntegrationBuild)' == 'true'
-        or '$(HeadlessIsLlmContext)' == 'true') "
-  >
+  <PropertyGroup Condition=" '$(_HeadlessOwnsAnalyzerSwitches)' == 'true' and '$(_HeadlessEnforceQualityGate)' == 'true' ">
     <RunAnalyzers>true</RunAnalyzers>
     <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
     <RunAnalyzersDuringLiveAnalysis>true</RunAnalyzersDuringLiveAnalysis>
@@ -41,20 +37,19 @@
     Unlisted transitive dependencies still compile normally (compiler errors, nullability, and
     source generators all run) without repeating analyzer passes that another shard or gate already
     covers. An empty or missing path is a no-op so ordinary builds keep the full mandatory baseline.
+    A generated project ignores the list: its generic name (such as `gen`) can match a listed project.
   -->
   <PropertyGroup
     Condition="'$(HeadlessAnalyzeProjectsFile)' != ''
-      and '$(DesignTimeBuild)' != 'true'
-      and '$(IsBuildTaskProject)' != 'true'"
+      and '$(_HeadlessOwnsAnalyzerSwitches)' == 'true'
+      and '$(DesignTimeBuild)' != 'true'"
   >
     <_HeadlessAnalyzeProjectsFilePath>$([System.IO.Path]::GetFullPath('$(HeadlessAnalyzeProjectsFile)'))</_HeadlessAnalyzeProjectsFilePath>
   </PropertyGroup>
 
   <PropertyGroup
     Condition="'$(_HeadlessAnalyzeProjectsFilePath)' != ''
-      and Exists('$(_HeadlessAnalyzeProjectsFilePath)')
-      and '$(DesignTimeBuild)' != 'true'
-      and '$(IsBuildTaskProject)' != 'true'"
+      and Exists('$(_HeadlessAnalyzeProjectsFilePath)')"
   >
     <_HeadlessAnalyzeProjectsNormalized>;$([System.IO.File]::ReadAllText('$(_HeadlessAnalyzeProjectsFilePath)').Replace('&#13;&#10;', ';').Replace('&#10;', ';').Replace('&#13;', ';'));</_HeadlessAnalyzeProjectsNormalized>
     <_HeadlessProjectInAnalyzerScope
@@ -147,9 +142,7 @@
     <EditorConfigFiles Remove="$(MSBuildThisFileDirectory)../configurations/Headless.NET.Sdk.LocalBuild.editorconfig" />
     <EditorConfigFiles
       Include="$(MSBuildThisFileDirectory)../configurations/Headless.NET.Sdk.LocalBuild.editorconfig"
-      Condition="'$(_HeadlessIsKnownCiEnvironment)' != 'true'
-        and '$(ContinuousIntegrationBuild)' != 'true'
-        and '$(HeadlessIsLlmContext)' != 'true'"
+      Condition="'$(_HeadlessEnforceQualityGate)' != 'true'"
     />
 
     <EditorConfigFiles Remove="$(MSBuildThisFileDirectory)../configurations/Headless.NET.Sdk.SingleFileApp.editorconfig" />

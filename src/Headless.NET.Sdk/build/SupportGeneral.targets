@@ -2,24 +2,14 @@
   <Import Project="$(MSBuildThisFileDirectory)SupportNuGetWarningPolicy.props" />
 
   <!--
-    Re-apply the CI quality gate after the consumer project body. Named quality policy is
-    intentionally authoritative; local builds retain consumer-selected warning behavior.
-
-    The LLM-context trigger (SupportDetectLlmContext.props) joins the gate ONLY here, in the
-    targets phase: applying it in SupportGeneral.props would fire before the consumer's
-    Directory.Build.props under MSBuild SDK consumption, making a consumer HeadlessIsLlmContext
-    opt-out impossible to honor. CI detection stays authoritative in both phases.
+    The quality gate is applied only here, after the consumer project body, so a consumer value cannot
+    weaken it. SupportQualityGate.targets decides which builds and projects get it.
   -->
-  <PropertyGroup
-    Label="CI / LLM Quality Gate"
-    Condition=" '$(_HeadlessIsKnownCiEnvironment)' == 'true'
-      or '$(ContinuousIntegrationBuild)' == 'true'
-      or '$(HeadlessIsLlmContext)' == 'true' "
-  >
+  <PropertyGroup Label="CI / LLM Quality Gate" Condition=" '$(_HeadlessEnforceQualityGate)' == 'true' ">
     <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
     <MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
     <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);NETSDK1138;$(_HeadlessNuGetWarningsNotAsErrors)</WarningsNotAsErrors>
+    <_HeadlessWarningsNotAsErrors>NETSDK1138;$(_HeadlessNuGetWarningsNotAsErrors)</_HeadlessWarningsNotAsErrors>
   </PropertyGroup>
 
   <!--
@@ -29,7 +19,7 @@
     on, so no build may fail on it, a local TreatWarningsAsErrors=true build included.
   -->
   <PropertyGroup Label="SDK Status Findings">
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);NETSDK1238;NETSDK1239;NETSDK1240</WarningsNotAsErrors>
+    <_HeadlessWarningsNotAsErrors>$(_HeadlessWarningsNotAsErrors);NETSDK1238;NETSDK1239;NETSDK1240</_HeadlessWarningsNotAsErrors>
   </PropertyGroup>
 
   <!--
@@ -41,12 +31,23 @@
   -->
   <PropertyGroup
     Label="Test Nullable Relaxations"
-    Condition=" ('$(IsTestProject)' == 'true' or '$(IsTestHarnessProject)' == 'true')
-      and ('$(_HeadlessIsKnownCiEnvironment)' == 'true'
-        or '$(ContinuousIntegrationBuild)' == 'true'
-        or '$(HeadlessIsLlmContext)' == 'true') "
+    Condition=" '$(_HeadlessEnforceQualityGate)' == 'true'
+      and ('$(IsTestProject)' == 'true' or '$(IsTestHarnessProject)' == 'true') "
   >
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS8604</WarningsNotAsErrors>
+    <_HeadlessWarningsNotAsErrors>$(_HeadlessWarningsNotAsErrors);CS8604</_HeadlessWarningsNotAsErrors>
+  </PropertyGroup>
+
+  <!--
+    The compiler and NuGet read WarningsNotAsErrors, and MSBuild reads its own copy for warnings that
+    targets and tasks report. Microsoft.Common.CurrentVersion.targets makes that copy, but it runs before
+    this file under PackageReference consumption, and never in the outer build of a multi-targeting
+    project. Both lists are therefore set here. The copy starts from the consumer's list, as Microsoft's does.
+  -->
+  <PropertyGroup Label="Warnings That Never Fail A Build">
+    <MSBuildWarningsNotAsErrors Condition=" '$(MSBuildWarningsNotAsErrors)' == '' "
+      >$(WarningsNotAsErrors)</MSBuildWarningsNotAsErrors>
+    <MSBuildWarningsNotAsErrors>$(MSBuildWarningsNotAsErrors);$(_HeadlessWarningsNotAsErrors)</MSBuildWarningsNotAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);$(_HeadlessWarningsNotAsErrors)</WarningsNotAsErrors>
   </PropertyGroup>
 
   <!--
@@ -56,9 +57,7 @@
   <Target
     Name="HeadlessEnableCompilerWarningsAsErrors"
     BeforeTargets="CoreCompile"
-    Condition=" '$(_HeadlessIsKnownCiEnvironment)' == 'true'
-      or '$(ContinuousIntegrationBuild)' == 'true'
-      or '$(HeadlessIsLlmContext)' == 'true' "
+    Condition=" '$(_HeadlessEnforceQualityGate)' == 'true' "
   >
     <PropertyGroup>
       <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -171,11 +170,13 @@
     emit no runtimeconfig.json). Gating on OutputType is deliberately avoided so WinExe desktop apps
     are still covered. Test projects pin to the SDK they were built against. Web apps keep the .NET
     default (Minor): a server missing the pinned major should fail to start, not silently serve
-    traffic on a major runtime the app was never tested against.
+    traffic on a major runtime the app was never tested against. A generated project runs on the runtime
+    its tool asked for: a benchmark that rolled forward would measure another runtime.
   -->
   <PropertyGroup
     Label="RollForward"
     Condition=" '$(RollForward)' == ''
+      and '$(_HeadlessIsGeneratedProject)' != 'true'
       and '$(IsTestProject)' != 'true'
       and '$(IsTestHarnessProject)' != 'true'
       and '$(UsingMicrosoftNETSdkWeb)' != 'true' "

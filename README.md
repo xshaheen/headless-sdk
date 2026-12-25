@@ -103,7 +103,7 @@ Each package contains the whole baseline, so a project needs only one of them.
 - All five consumption modes get the same build, pack, and analyzer policy. PackageReference also needs the [restore bootstrap](docs/llms/consumption-modes.md#restore-bootstrap).
 - A package affects only the project that references it. The packages contain no `buildTransitive` assets.
 - Single-target and multi-target projects are both supported.
-- Quality policies are mandatory, except where [Properties](docs/llms/properties.md) documents a setting. A local build may skip analyzers; CI and AI-agent builds always run them.
+- Quality policies are mandatory, except where [Properties](docs/llms/properties.md) documents a setting. A local build may skip analyzers; CI and AI-agent builds always run them, except in [the runner that BenchmarkDotNet generates](docs/llms/ci-and-restore.md#benchmarkdotnet-runner).
 
 ## Use it with AI agents
 

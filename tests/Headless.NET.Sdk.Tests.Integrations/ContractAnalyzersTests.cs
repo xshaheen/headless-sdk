@@ -205,6 +205,236 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
         );
     }
 
+    [Theory]
+    [InlineData("project-sdk", "-p:ContinuousIntegrationBuild=true")]
+    [InlineData("project-sdk", "-p:HeadlessIsLlmContext=true")]
+    [InlineData("package-reference", "-p:ContinuousIntegrationBuild=true")]
+    [InlineData("package-reference", "-p:HeadlessIsLlmContext=true")]
+    [InlineData("additional-sdk", "-p:ContinuousIntegrationBuild=true")]
+    [InlineData("additional-sdk", "-p:HeadlessIsLlmContext=true")]
+    public async Task should_apply_the_warning_gate_to_every_project_except_a_benchmarkdotnet_runner(
+        string consumptionMode,
+        string gate
+    )
+    {
+        await using var runner = await CreateBenchmarkRunnerAsync(consumptionMode, isRunner: true);
+        await using var ordinary = await CreateBenchmarkRunnerAsync(consumptionMode, isRunner: false);
+
+        var runnerBuild = await BuildAsync(runner, gate);
+        var ordinaryBuild = await BuildAsync(ordinary, gate);
+
+        // The probes for the compiler and MSBuild halves of the gate must stay visible as warnings.
+        Assert.True(runnerBuild.ExitCode == 0, runnerBuild.Output);
+        Assert.Contains("warning CS1030", runnerBuild.Output, StringComparison.Ordinal);
+        Assert.Contains("warning PROBE001", runnerBuild.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("EPC13", runnerBuild.Output, StringComparison.Ordinal);
+
+        Assert.NotEqual(0, ordinaryBuild.ExitCode);
+        Assert.Contains("error EPC13", ordinaryBuild.Output, StringComparison.Ordinal);
+        Assert.Contains("error CS1030", ordinaryBuild.Output, StringComparison.Ordinal);
+        Assert.Contains("error PROBE001", ordinaryBuild.Output, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("-p:HeadlessWriteAnalyzerErrorLog=true")]
+    public async Task should_keep_analyzers_off_in_a_benchmarkdotnet_runner_when_building_locally(string arguments)
+    {
+        await using var runner = await CreateBenchmarkRunnerAsync("project-sdk", isRunner: true);
+        await using var ordinary = await CreateBenchmarkRunnerAsync("project-sdk", isRunner: false);
+
+        var runnerBuild = await BuildAsync(runner, arguments);
+        var ordinaryBuild = await BuildAsync(ordinary, arguments);
+
+        Assert.True(runnerBuild.ExitCode == 0, runnerBuild.Output);
+        Assert.DoesNotContain("EPC13", runnerBuild.Output, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(runner.RootDirectory, "analyzers.sarif", SearchOption.AllDirectories));
+        Assert.True(ordinaryBuild.ExitCode == 0, ordinaryBuild.Output);
+        Assert.Contains("warning EPC13", ordinaryBuild.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task should_keep_analyzers_off_in_a_benchmarkdotnet_runner_when_the_analyzer_scope_lists_its_name()
+    {
+        await using var runner = await CreateBenchmarkRunnerAsync("project-sdk", isRunner: true);
+        var scopePath = Path.Combine(runner.RootDirectory, "analyze-projects.txt");
+        await File.WriteAllTextAsync(
+            scopePath,
+            Path.GetFileNameWithoutExtension(runner.ProjectFilePath),
+            TestContext.Current.CancellationToken
+        );
+
+        var build = await BuildAsync(runner, $"-p:HeadlessAnalyzeProjectsFile={Quote(scopePath)}");
+
+        Assert.True(build.ExitCode == 0, build.Output);
+        Assert.DoesNotContain("EPC13", build.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task should_leave_warnings_alone_in_a_benchmarkdotnet_runner_when_it_writes_only_one_warning_property()
+    {
+        // BenchmarkDotNet 0.16 writes TargetFrameworks and leaves CodeAnalysisTreatWarningsAsErrors unset.
+        await using var runner = await CreateBenchmarkRunnerAsync(
+            "project-sdk",
+            isRunner: true,
+            targetFrameworks: "net9.0;net10.0",
+            warningProperty: "<MSBuildTreatWarningsAsErrors>false</MSBuildTreatWarningsAsErrors>"
+        );
+
+        var build = await BuildAsync(runner, "-p:ContinuousIntegrationBuild=true");
+        var evaluated = await EvaluatePropertyAsync(
+            runner,
+            "CodeAnalysisTreatWarningsAsErrors",
+            "-p:TargetFramework=net10.0 -p:ContinuousIntegrationBuild=true"
+        );
+
+        Assert.True(build.ExitCode == 0, build.Output);
+        Assert.DoesNotContain("EPC13", build.Output, StringComparison.Ordinal);
+        Assert.Equal("false", evaluated);
+    }
+
+    [Theory]
+    [InlineData("project-sdk")]
+    [InlineData("package-reference")]
+    [InlineData("additional-sdk")]
+    public async Task should_keep_a_benchmarkdotnet_runner_on_its_own_runtime_when_a_newer_one_is_installed(
+        string consumptionMode
+    )
+    {
+        await using var runner = await CreateBenchmarkRunnerAsync(consumptionMode, isRunner: true);
+        await using var ordinary = await CreateBenchmarkRunnerAsync(consumptionMode, isRunner: false);
+
+        var runnerBuild = await BuildAsync(runner, "");
+        var ordinaryBuild = await BuildAsync(ordinary, "");
+
+        Assert.True(runnerBuild.ExitCode == 0, runnerBuild.Output);
+        Assert.True(ordinaryBuild.ExitCode == 0, ordinaryBuild.Output);
+        // A runner that rolls forward to another major version measures the wrong runtime.
+        Assert.DoesNotContain("rollForward", await ReadRuntimeConfigAsync(runner), StringComparison.Ordinal);
+        Assert.Contains("rollForward", await ReadRuntimeConfigAsync(ordinary), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task should_keep_the_analyzer_infrastructure_choice_of_a_benchmarkdotnet_runner()
+    {
+        const string AnalyzersOff = "<EnableNETAnalyzers>false</EnableNETAnalyzers>";
+        await using var runner = await CreateBenchmarkRunnerAsync(
+            "project-sdk",
+            isRunner: true,
+            warningProperty: AnalyzersOff
+        );
+        await using var ordinary = await CreateBenchmarkRunnerAsync(
+            "project-sdk",
+            isRunner: false,
+            warningProperty: AnalyzersOff
+        );
+
+        Assert.Equal("false", await EvaluatePropertyAsync(runner, "EnableNETAnalyzers", ""));
+        Assert.Equal("true", await EvaluatePropertyAsync(ordinary, "EnableNETAnalyzers", ""));
+    }
+
+    [Fact]
+    public async Task should_keep_the_warning_gate_when_a_project_claims_to_be_generated()
+    {
+        await using var project = await CreateBenchmarkRunnerAsync(
+            "project-sdk",
+            isRunner: false,
+            warningProperty: "<_HeadlessIsGeneratedProject>true</_HeadlessIsGeneratedProject>"
+        );
+
+        var gate = await EvaluatePropertyAsync(
+            project,
+            "MSBuildTreatWarningsAsErrors",
+            "-p:ContinuousIntegrationBuild=true"
+        );
+
+        Assert.Equal("true", gate);
+    }
+
+    private static Task<string> ReadRuntimeConfigAsync(ConsumerProject project)
+    {
+        var path = Assert.Single(
+            Directory.GetFiles(
+                Path.Combine(project.RootDirectory, "bin"),
+                "*.runtimeconfig.json",
+                SearchOption.AllDirectories
+            )
+        );
+
+        return File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task<string> EvaluatePropertyAsync(ConsumerProject project, string property, string arguments)
+    {
+        var result = await project.RunDotNetAsync(
+            $"msbuild {Quote(project.ProjectFilePath)} -getProperty:{property} {arguments} -nologo"
+        );
+        Assert.True(result.ExitCode == 0, result.Output);
+
+        return result.Output.Trim();
+    }
+
+    // By default the settings are the ones BenchmarkDotNet 0.15.8 writes; it leaves MSBuildTreatWarningsAsErrors unset.
+    private async Task<ConsumerProject> CreateBenchmarkRunnerAsync(
+        string consumptionMode,
+        bool isRunner,
+        string targetFrameworks = "net10.0",
+        string warningProperty = "<CodeAnalysisTreatWarningsAsErrors>false</CodeAnalysisTreatWarningsAsErrors>"
+    )
+    {
+        var startupObject = isRunner
+            ? "<StartupObject>BenchmarkDotNet.Autogenerated.UniqueProgramName</StartupObject>"
+            : "";
+        var project = await CreateExecutableAsync(
+            fixture,
+            consumptionMode,
+            "Headless.NET.Sdk",
+            targetFrameworks,
+            $"""
+            <TreatWarningsAsErrors>False</TreatWarningsAsErrors>
+            {warningProperty}
+            <RunAnalyzers>false</RunAnalyzers>
+            {startupObject}
+            """,
+            """
+            <Target Name="ReportProbe" BeforeTargets="CoreCompile">
+              <Warning Code="PROBE001" Text="An MSBuild warning" />
+            </Target>
+            """
+        );
+        await File.WriteAllTextAsync(
+            Path.Combine(project.RootDirectory, "Program.cs"),
+            """
+            // <auto-generated />
+            #warning A compiler warning
+            namespace BenchmarkDotNet.Autogenerated
+            {
+                public class UniqueProgramName
+                {
+                    public static int Main()
+                    {
+                        RunAsync();
+                        return 0;
+                    }
+
+                    private static async global::System.Threading.Tasks.Task RunAsync()
+                    {
+                        await global::System.Threading.Tasks.Task.Yield();
+                    }
+                }
+            }
+            """,
+            TestContext.Current.CancellationToken
+        );
+
+        return project;
+    }
+
+    private static Task<DotNetCommandResult> BuildAsync(ConsumerProject project, string arguments) =>
+        project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} {arguments} -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+
     [Fact]
     public async Task should_reassert_mandatory_analyzers_after_consumer_override_attempts()
     {
