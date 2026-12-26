@@ -81,7 +81,7 @@ public sealed class PackageContractTests(HeadlessSdkPackageFixture fixture) : IC
     {
         ["AsyncFixer"] = "[2.1.0]",
         ["ErrorProne.NET.CoreAnalyzers"] = "[0.1.2]",
-        ["Meziantou.Analyzer"] = "[3.0.359]",
+        ["Meziantou.Analyzer"] = "[3.0.362]",
         ["Microsoft.CodeAnalysis.BannedApiAnalyzers"] = "[5.6.0]",
         ["Microsoft.Sbom.Targets"] = "[4.1.13]",
         ["Microsoft.VisualStudio.Threading.Analyzers"] = "[18.13.4]",
