@@ -167,10 +167,10 @@ public sealed class ContractTargetFrameworksTests(HeadlessSdkPackageFixture fixt
     }
 
     [Theory]
-    [InlineData("project-sdk", "-p:ContinuousIntegrationBuild=true")]
-    [InlineData("additional-sdk", "-p:ContinuousIntegrationBuild=true")]
-    [InlineData("package-reference", "-p:ContinuousIntegrationBuild=true")]
-    [InlineData("package-reference", "-p:HeadlessIsLlmContext=true")]
+    [InlineData("project-sdk", "-p:ContinuousIntegrationBuild=true -p:MSBuildTreatWarningsAsErrors=true")]
+    [InlineData("additional-sdk", "-p:ContinuousIntegrationBuild=true -p:MSBuildTreatWarningsAsErrors=true")]
+    [InlineData("package-reference", "-p:ContinuousIntegrationBuild=true -p:MSBuildTreatWarningsAsErrors=true")]
+    [InlineData("package-reference", "-c Release -p:MSBuildTreatWarningsAsErrors=true")]
     public async Task should_keep_exempt_msbuild_warnings_as_warnings_in_outer_and_inner_builds(
         string consumptionMode,
         string gate
@@ -208,9 +208,10 @@ public sealed class ContractTargetFrameworksTests(HeadlessSdkPackageFixture fixt
     [Theory]
     [InlineData(false, "-p:CI=true")]
     [InlineData(true, "-p:CI=true")]
-    [InlineData(false, "-p:HeadlessIsLlmContext=true")]
+    [InlineData(false, "-c Release")]
     [InlineData(false, "-p:TreatWarningsAsErrors=true")]
     [InlineData(true, "-p:TreatWarningsAsErrors=true")]
+    [InlineData(false, "-p:MSBuildTreatWarningsAsErrors=true")]
     public async Task should_warn_about_an_outdated_dotnet_sdk_and_never_fail_the_build(
         bool usePackageReference,
         string warningPolicy

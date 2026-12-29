@@ -32,7 +32,7 @@ A PackageReference also needs the [restore bootstrap](https://github.com/xshahee
 
 ## What it adds
 
-- Compiler, nullable, analyzer, and MSBuild warnings are errors on CI and in AI-agent builds.
+- Compiler warnings (including active nullable warnings) and analyzer warnings are errors on CI and in Release builds (`HeadlessTreatWarningsAsErrors` opts out or opts in).
 - Six analyzer packages and every .NET analyzer category run in each build.
 - Three banned-API lists cover error-prone .NET APIs, Newtonsoft.Json, and .NET guard helpers such as `ArgumentNullException.ThrowIfNull`. Each list can be turned off.
 - NuGet audit checks direct and transitive dependencies. Its findings are warnings by default.
@@ -50,7 +50,7 @@ The other packages in the family cover [Web](https://www.nuget.org/packages/Head
 - [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
 - [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/properties.md)
 - [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/analyzers.md)
-- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/ci-and-restore.md)
+- [CI, Release, and restore](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/ci-and-restore.md)
 - [Packaging and runtime defaults](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/packaging.md)
 
 ## License

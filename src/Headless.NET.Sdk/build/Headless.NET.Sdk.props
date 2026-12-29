@@ -31,7 +31,6 @@ Copyright (c) Mahmoud Shaheen. All rights reserved.
   </PropertyGroup>
 
   <Import Project="$(MSBuildThisFileDirectory)SupportDetectContinuousIntegration.props" />
-  <Import Project="$(MSBuildThisFileDirectory)SupportDetectLlmContext.props" />
   <Import Project="$(MSBuildThisFileDirectory)SupportGeneral.props" />
   <Import Project="$(MSBuildThisFileDirectory)RuntimeHostConfigurationOption.props" />
   <Import Project="$(MSBuildThisFileDirectory)SupportSingleFileApp.props" />

@@ -21,10 +21,10 @@
   </PropertyGroup>
 
   <!--
-    CI and AI-agent builds are where the warning gate is enforced, so they always run analyzers;
-    an agent ignoring a consumer opt-out is what keeps its session from leaving findings for CI.
+    CI, Release, and warning-gated builds always run analyzers so findings are never hidden before
+    merge or publish.
   -->
-  <PropertyGroup Condition=" '$(_HeadlessOwnsAnalyzerSwitches)' == 'true' and '$(_HeadlessEnforceQualityGate)' == 'true' ">
+  <PropertyGroup Condition=" '$(_HeadlessRequireAnalyzers)' == 'true' ">
     <RunAnalyzers>true</RunAnalyzers>
     <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
     <RunAnalyzersDuringLiveAnalysis>true</RunAnalyzersDuringLiveAnalysis>
@@ -138,11 +138,11 @@
       Condition="'$(HeadlessEnforceConfigureAwait)' == 'true'"
     />
 
-    <!-- A local build trades CA2000 search depth for speed; the CI and agent warning gates keep it. -->
+    <!-- A local Debug build trades CA2000 search depth for speed; CI, Release, and warning-gated builds keep it. -->
     <EditorConfigFiles Remove="$(MSBuildThisFileDirectory)../configurations/Headless.NET.Sdk.LocalBuild.editorconfig" />
     <EditorConfigFiles
       Include="$(MSBuildThisFileDirectory)../configurations/Headless.NET.Sdk.LocalBuild.editorconfig"
-      Condition="'$(_HeadlessEnforceQualityGate)' != 'true'"
+      Condition="'$(_HeadlessRequireAnalyzers)' != 'true'"
     />
 
     <EditorConfigFiles Remove="$(MSBuildThisFileDirectory)../configurations/Headless.NET.Sdk.SingleFileApp.editorconfig" />

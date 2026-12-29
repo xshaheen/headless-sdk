@@ -1,41 +1,35 @@
-# CI, restore, and AI-agent builds
+# CI, Release, and restore
 
 ## Agent rules
 
-- Do not set `HeadlessIsLlmContext=false` or `ContinuousIntegrationBuild=false` to get past an error. Fix the warning behind it.
+- Do not set `HeadlessTreatWarningsAsErrors=false` or `ContinuousIntegrationBuild=false` to get past a warning. Fix the warning behind it.
 - When you change a package reference in a repository that has lock files, restore and commit every changed `packages.lock.json`. CI rejects a stale one.
 - Treat an NU1901 to NU1904 warning as a finding to report or to fix with an upgrade. Do not suppress it.
 
-## CI builds
+## CI and Release warning gate
 
-The SDK detects common CI providers from their environment variables. `ContinuousIntegrationBuild=true` turns on the same behavior anywhere else.
+The SDK detects common CI providers from their environment variables. `ContinuousIntegrationBuild=true` turns on the same CI behavior anywhere else.
 
-On CI, compiler, nullable, analyzer, and MSBuild warnings are errors. A project cannot turn this off. These warnings are the exceptions:
+Compiler warnings (including active nullable warnings) and analyzer warnings are errors when `HeadlessTreatWarningsAsErrors` is `true`, which defaults to `true` on CI and in `Release` builds and `false` in local `Debug` builds. MSBuild warnings stay warnings unless the consumer turns on `MSBuildTreatWarningsAsErrors` themselves, and nullable rule severities in `.editorconfig` (such as `CS8604 = none` in test projects) are respected because the SDK does not inject `WarningsAsErrors=nullable`.
+
+| Setting | Effect |
+| --- | --- |
+| `HeadlessTreatWarningsAsErrors=false` | Keeps compiler and analyzer warnings as warnings in CI and Release builds (analyzers still run) |
+| `HeadlessTreatWarningsAsErrors=true` | Turns compiler and analyzer warnings into errors in local Debug builds too |
+
+`HeadlessTreatWarningsAsErrors` can be set in `Directory.Build.props`, the project file, or on the command line.
+
+These warnings never fail a build under the warning gate:
 
 - Most NuGet warnings from restore, pack, package signing, and audit, such as NU1603 and NU1903. [`SupportNuGetWarningPolicy.props`](../../src/Headless.NET.Sdk/build/SupportNuGetWarningPolicy.props) lists every code.
 - NETSDK1138, which reports a target framework that is out of support.
 - NETSDK1238 to NETSDK1240, which report on the installed .NET SDK. See [.NET SDK status](#net-sdk-status).
-- CS8604 in test projects, because tests pass null on purpose to check argument validation.
 
 One project is outside the gate: [the runner that BenchmarkDotNet generates](#benchmarkdotnet-runner).
 
-## AI-agent builds
-
-The SDK also detects AI coding agents, including Claude Code, Codex CLI, Cursor, GitHub Copilot, Gemini CLI, Windsurf, Zed, Cline, and Aider. Warnings are errors in those builds too, so that an agent fixes them before it finishes.
-
-An agent build is not a CI build. It does not turn on locked restore or code coverage. Test projects do write crash and hang dumps, because no one is watching to attach a debugger.
-
-| Setting | Effect |
-| --- | --- |
-| `HeadlessIsLlmContext=false` | Turns off both the warning gate and the dumps |
-| `HeadlessIsLlmContext=true` | Turns on both, without a detected agent |
-| `EnableTestDumps=false` | Keeps the warning gate and turns off the dumps |
-
-`HeadlessIsLlmContext` can be set in `Directory.Build.props` or in the project file.
-
 ## BenchmarkDotNet runner
 
-BenchmarkDotNet generates a runner project for each run, copies the benchmark project's SDK into it, and turns its analyzers and warnings as errors off. The SDK leaves those settings alone in local, CI, and AI-agent builds, because nobody can fix a warning in generated code. The runner also ignores `HeadlessWriteAnalyzerErrorLog` and `HeadlessAnalyzeProjectsFile`.
+BenchmarkDotNet generates a runner project for each run, copies the benchmark project's SDK into it, and turns its analyzers and warnings as errors off. The SDK leaves those settings alone in local Debug, Release, and CI builds, because nobody can fix a warning in generated code. The runner also ignores `HeadlessWriteAnalyzerErrorLog` and `HeadlessAnalyzeProjectsFile`.
 
 The runner also skips the [`RollForward` default](packaging.md#runtime-defaults), so a benchmark never measures a newer major version of .NET than its target framework names.
 

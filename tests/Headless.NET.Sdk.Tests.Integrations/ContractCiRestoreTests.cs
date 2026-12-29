@@ -30,7 +30,7 @@ public sealed class ContractCiRestoreTests(HeadlessSdkPackageFixture fixture) : 
     }
 
     [Fact]
-    public async Task should_fail_ci_build_when_package_reference_has_no_restore_bootstrap()
+    public async Task should_warn_about_missing_restore_bootstrap_on_ci_without_forcing_msbuild_warnings_as_errors()
     {
         await using var project = await ConsumerProject.CreateAsync(
             fixture.PackageVersion,
@@ -42,9 +42,15 @@ public sealed class ContractCiRestoreTests(HeadlessSdkPackageFixture fixture) : 
             $"build {Quote(project.ProjectFilePath)} -p:CI=true -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
         );
 
-        Assert.NotEqual(0, result.ExitCode);
-        Assert.Contains("error HSDK001", result.Output, StringComparison.OrdinalIgnoreCase);
+        Assert.True(result.ExitCode == 0, result.Output);
+        Assert.Contains("warning HSDK001", result.Output, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Set NuGetAuditMode=all in", result.Output, StringComparison.Ordinal);
+
+        var withMsBuildErrors = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} -p:CI=true -p:MSBuildTreatWarningsAsErrors=true -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+        Assert.NotEqual(0, withMsBuildErrors.ExitCode);
+        Assert.Contains("error HSDK001", withMsBuildErrors.Output, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -129,7 +135,15 @@ public sealed class ContractCiRestoreTests(HeadlessSdkPackageFixture fixture) : 
 
         Assert.NotEqual(0, ci.ExitCode);
         Assert.Contains("error CS1030", ci.Output, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("error HEADLESS0001", ci.Output, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("warning HEADLESS0001", ci.Output, StringComparison.OrdinalIgnoreCase);
+
+        var release = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} -c Release --no-incremental -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+
+        Assert.NotEqual(0, release.ExitCode);
+        Assert.Contains("error CS1030", release.Output, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("warning HEADLESS0001", release.Output, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

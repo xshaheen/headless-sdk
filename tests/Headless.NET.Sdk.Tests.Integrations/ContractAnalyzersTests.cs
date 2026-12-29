@@ -207,11 +207,11 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
 
     [Theory]
     [InlineData("project-sdk", "-p:ContinuousIntegrationBuild=true")]
-    [InlineData("project-sdk", "-p:HeadlessIsLlmContext=true")]
+    [InlineData("project-sdk", "-c Release")]
     [InlineData("package-reference", "-p:ContinuousIntegrationBuild=true")]
-    [InlineData("package-reference", "-p:HeadlessIsLlmContext=true")]
+    [InlineData("package-reference", "-c Release")]
     [InlineData("additional-sdk", "-p:ContinuousIntegrationBuild=true")]
-    [InlineData("additional-sdk", "-p:HeadlessIsLlmContext=true")]
+    [InlineData("additional-sdk", "-c Release")]
     public async Task should_apply_the_warning_gate_to_every_project_except_a_benchmarkdotnet_runner(
         string consumptionMode,
         string gate
@@ -223,16 +223,17 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
         var runnerBuild = await BuildAsync(runner, gate);
         var ordinaryBuild = await BuildAsync(ordinary, gate);
 
-        // The probes for the compiler and MSBuild halves of the gate must stay visible as warnings.
+        // Compiler and MSBuild warnings stay warnings in the generated runner, and analyzers stay off.
         Assert.True(runnerBuild.ExitCode == 0, runnerBuild.Output);
         Assert.Contains("warning CS1030", runnerBuild.Output, StringComparison.Ordinal);
         Assert.Contains("warning PROBE001", runnerBuild.Output, StringComparison.Ordinal);
         Assert.DoesNotContain("EPC13", runnerBuild.Output, StringComparison.Ordinal);
 
+        // Ordinary projects escalate compiler and analyzer warnings while leaving MSBuild warnings alone.
         Assert.NotEqual(0, ordinaryBuild.ExitCode);
         Assert.Contains("error EPC13", ordinaryBuild.Output, StringComparison.Ordinal);
         Assert.Contains("error CS1030", ordinaryBuild.Output, StringComparison.Ordinal);
-        Assert.Contains("error PROBE001", ordinaryBuild.Output, StringComparison.Ordinal);
+        Assert.Contains("warning PROBE001", ordinaryBuild.Output, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -344,7 +345,7 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
 
         var gate = await EvaluatePropertyAsync(
             project,
-            "MSBuildTreatWarningsAsErrors",
+            "CodeAnalysisTreatWarningsAsErrors",
             "-p:ContinuousIntegrationBuild=true"
         );
 
@@ -1011,9 +1012,10 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
     [InlineData("Headless.NET.Sdk", "ci", 2)]
     [InlineData("PackageReference", "ci", 2)]
     [InlineData("Headless.NET.Sdk", "ci-provider", 2)]
-    [InlineData("Headless.NET.Sdk", "agent", 2)]
-    [InlineData("PackageReference", "agent", 2)]
-    [InlineData("Headless.NET.Sdk", "agent-opted-out", 1)]
+    [InlineData("Headless.NET.Sdk", "release", 2)]
+    [InlineData("PackageReference", "release", 2)]
+    [InlineData("Headless.NET.Sdk", "debug-gated", 2)]
+    [InlineData("Headless.NET.Sdk", "release-warnings-opted-out", 2)]
     [InlineData("Headless.NET.Sdk", "consumer-depth-3", 3)]
     public async Task should_report_leak_behind_factories_up_to_expected_depth_when_built_in_context(
         string consumption,
@@ -1077,14 +1079,14 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
         var environment = new Dictionary<string, string>(StringComparer.Ordinal);
         var properties = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        if (context is "agent" or "agent-opted-out")
+        if (context == "debug-gated")
         {
-            environment["CLAUDECODE"] = "1";
+            properties["HeadlessTreatWarningsAsErrors"] = "true";
         }
 
-        if (context == "agent-opted-out")
+        if (context == "release-warnings-opted-out")
         {
-            properties["HeadlessIsLlmContext"] = "false";
+            properties["HeadlessTreatWarningsAsErrors"] = "false";
         }
 
         if (context == "ci-provider")
@@ -1111,9 +1113,14 @@ public sealed class ContractAnalyzersTests(HeadlessSdkPackageFixture fixture) : 
             environmentOverrides: environment
         );
 
-        var ciArgument = context == "ci" ? " -p:ContinuousIntegrationBuild=true" : string.Empty;
+        var extraBuildArgs = context switch
+        {
+            "ci" => " -p:ContinuousIntegrationBuild=true",
+            "release" or "release-warnings-opted-out" => " -c Release",
+            _ => string.Empty,
+        };
         var result = await project.RunDotNetAsync(
-            $"build {Quote(project.ProjectFilePath)} --no-incremental{ciArgument} -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+            $"build {Quote(project.ProjectFilePath)} --no-incremental{extraBuildArgs} -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
         );
 
         Assert.DoesNotContain("error CS", result.Output, StringComparison.Ordinal);

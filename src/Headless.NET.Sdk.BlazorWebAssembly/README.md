@@ -32,7 +32,7 @@ With a Headless PackageReference, the project uses `Microsoft.NET.Sdk.BlazorWebA
 - [Consumption modes](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/consumption-modes.md), including `global.json`, additional SDK, PackageReference, and file-based apps
 - [Properties](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/properties.md)
 - [Analyzers and banned APIs](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/analyzers.md)
-- [CI, restore, and AI-agent builds](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/ci-and-restore.md)
+- [CI, Release, and restore](https://github.com/xshaheen/headless-sdk/blob/main/docs/llms/ci-and-restore.md)
 
 ## License
 

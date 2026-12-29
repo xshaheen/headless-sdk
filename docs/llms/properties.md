@@ -2,7 +2,7 @@
 
 These properties are the supported way to configure the SDK. An empty value takes the default. An explicit value overrides it, except where a row says otherwise.
 
-Some policy is mandatory and has no property: the explicit target framework, the six analyzer packages and their configuration, the warning gate on CI, NuGet audit, and the versions of the test extensions.
+Some policy is mandatory and has no property: the explicit target framework, the six analyzer packages and their configuration, NuGet audit, and the versions of the test extensions.
 
 ## Agent rules
 
@@ -26,8 +26,8 @@ See [Analyzers and banned APIs](analyzers.md) for the behavior behind these prop
 
 | Property | Default | Effect |
 | --- | --- | --- |
-| `RunAnalyzersDuringBuild` | `true` | `false` skips analyzers in local builds. CI and AI-agent builds set it back to `true`. |
-| `RunAnalyzersDuringLiveAnalysis` | `true` | `false` stops background analysis in the editor. CI and AI-agent builds set it back to `true`. |
+| `RunAnalyzersDuringBuild` | `true` | `false` skips analyzers in local Debug builds. CI, Release, and warning-gated builds set it back to `true`. |
+| `RunAnalyzersDuringLiveAnalysis` | `true` | `false` stops background analysis in the editor. CI, Release, and warning-gated builds set it back to `true`. |
 | `DisableSupportBannedSymbols` | `false` | `true` removes all three banned-API lists. |
 | `IncludeDefaultBannedSymbols` | `true` | `false` removes the general list. |
 | `BannedNewtonsoftJsonSymbols` | `true` | `false` permits Newtonsoft.Json. |
@@ -38,14 +38,14 @@ See [Analyzers and banned APIs](analyzers.md) for the behavior behind these prop
 | `HeadlessWriteAnalyzerErrorLog` | `false` | `true` writes analyzer findings to `$(IntermediateOutputPath)analyzers.sarif` in SARIF 2.1 format, and turns analyzers on for that compile. An explicit `ErrorLog` overrides it. Design-time builds skip it. |
 | `HeadlessAnalyzeProjectsFile` | Unset | The path of a file that lists project names, one per line. Only those projects run analyzers and write SARIF logs. An empty or missing file has no effect. Design-time builds skip it. |
 
-## CI and AI-agent builds
+## CI, Release, and warning gate
 
-See [CI, restore, and AI-agent builds](ci-and-restore.md).
+See [CI, Release, and restore](ci-and-restore.md).
 
 | Property | Default | Effect |
 | --- | --- | --- |
-| `ContinuousIntegrationBuild` | `true` when a CI provider is detected | `true` turns on the CI policy. |
-| `HeadlessIsLlmContext` | `true` when an AI coding agent is detected | Controls the warning gate and the test dumps for agent builds. |
+| `ContinuousIntegrationBuild` | `true` when a CI provider is detected | `true` turns on CI defaults (locked restore, coverage, test dumps, and the warning gate). |
+| `HeadlessTreatWarningsAsErrors` | `true` on CI and in `Release` builds; `false` in local `Debug` builds | Controls compiler and analyzer warnings-as-errors (not `MSBuildTreatWarningsAsErrors`). Set `false` to opt out or `true` to opt in during local `Debug`. |
 | `CheckSdkVulnerabilities` | `true` | `false` stops the warnings about an outdated .NET SDK. See [.NET SDK status](ci-and-restore.md#net-sdk-status). |
 
 ## Tests
@@ -57,7 +57,7 @@ See [Testing](testing.md).
 | `IsTestHarnessProject` | `false` | `true` marks a shared test library. With `Headless.NET.Sdk.Test`, it also sets `OutputType=Library`, `IsTestProject=false`, and `IsTestingPlatformApplication=false`, even over explicit values. |
 | `EnableCodeCoverage` | `true` on CI | `true` collects coverage. |
 | `HeadlessCoverageSettingsPath` | The packaged file | The full path of the packaged `default.runsettings`, for tools that run test assemblies directly. |
-| `EnableTestDumps` | `true` on CI and in AI-agent builds | `true` writes crash dumps, and hang dumps after 10 minutes. This adds about 0.2 seconds to each run. |
+| `EnableTestDumps` | `true` on CI | `true` writes crash dumps, and hang dumps after 10 minutes. This adds about 0.2 seconds to each run. |
 | `MinimumExpectedTests` | `1` | The fewest tests that a run must find. `0` leaves out the argument, but a run with no tests can still fail. |
 | `EnableDefaultTestSettings` | `true` | `false` removes every test argument that the SDK adds. |
 | `OptimizeTestRun` | `true` | `false` keeps analyzers on while `dotnet test` builds the project. |
