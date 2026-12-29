@@ -7,7 +7,7 @@
 The product is the consumer contract, and the README's **Support contract** section is its source of truth. `docs/llms/` holds the detail behind it, one page per topic. Read both before you change anything under `src/`. Two consequences guide most decisions:
 
 - **Every consumption mode is first-class.** A change must behave the same under PackageReference and MSBuild-SDK consumption, in single- and multi-targeting builds, and for every satellite. Prove it with a consumer-build test, not by reading the targets.
-- **Policies are not consumer knobs.** Analyzer infrastructure and quality gates stay on. Add an opt-out only where `docs/llms/properties.md` already documents one, such as the banned-symbol lists. The local inner-loop switches `RunAnalyzersDuringBuild` and `RunAnalyzersDuringLiveAnalysis` are honored only outside CI and AI-agent builds, which force them back on.
+- **Policies are not consumer knobs.** Analyzer infrastructure and quality gates stay on. Add an opt-out only where `docs/llms/properties.md` already documents one, such as `HeadlessTreatWarningsAsErrors` and the banned-symbol lists. The local inner-loop switches `RunAnalyzersDuringBuild` and `RunAnalyzersDuringLiveAnalysis` are honored only in local Debug builds without the warning gate; CI, Release, and warning-gated builds force them back on.
 
 ## Where a change lands
 
@@ -23,7 +23,7 @@ A change that works in the one consumer build you tried is often wrong in the ot
 - **Satellites.** `Headless.NET.Sdk` and its `.Web`, `.Test`, `.Razor`, `.BlazorWebAssembly`, and `.WindowsDesktop` satellites. A shared `build/` or `configurations/` edit reaches all six.
 - **Props and targets.** The project can override a property set in props; one set in targets overrides the project. Design-time builds evaluate them too.
 - **Shipped policy files.** Severities in the injected editorconfigs (plus the regenerated root `.editorconfig` and `AnalyzerRulesAtPackageDefaults.txt`), the `BannedSymbols*.txt` lists and their opt-out properties, and the scaffold templates.
-- **Build contexts.** Local, CI (`ContinuousIntegrationBuild`: warnings as errors, locked restore), and AI-agent builds (`SupportDetectLlmContext.props`).
+- **Build contexts.** Local Debug, Release (`Configuration=Release`), and CI (`ContinuousIntegrationBuild`: warnings as errors via `HeadlessTreatWarningsAsErrors`, locked restore, coverage, test dumps).
 - **Platforms.** Linux shards, Windows smoke (`WindowsDesktop`), and macOS smoke, which runs only in Publish.
 - **Docs.** The README's Support contract, the matching page in `docs/llms/`, and the package README of each satellite touched. See [Documentation](#documentation).
 
@@ -44,7 +44,7 @@ Use the `make` targets; `make help` lists them. A fresh clone or worktree needs 
 
 - **Local packs need a unique version.** The integration fixture refuses a package version that already exists in `~/.nuget/packages`, because the cached copy would shadow the packages under test. The Makefile packs as `0.0.0-local.<unix-time>`. When you pack by hand, pass `-p:MinVerVersionOverride=<x.y.z>-local.<n>`.
 - **The build fails on unformatted C#.** `CSharpier.MSBuild` reports `Was not formatted` as a build error and does not fix the file. Run `dotnet tool restore`, then `dotnet csharpier format <path>`. After `make hooks`, the pre-commit hook formats staged C# files and the pre-push hook checks the C# files changed against upstream; neither builds. Keep the CSharpier version in `dotnet-tools.json` equal to the `CSharpier.MSBuild` version in `Directory.Packages.props`.
-- **Agent warnings-as-errors does not apply here.** `SupportDetectLlmContext.props` turns warnings into errors when an agent drives a consumer build. It is product behavior, covered by the integration tests. This repository's own projects use plain `Microsoft.NET.Sdk`, so it does not affect your builds.
+- **The SDK's own projects use plain `Microsoft.NET.Sdk`.** `Headless.NET.Sdk` policy targets are product behavior covered by the integration tests and do not apply to this repository's own projects.
 - **Severities live only in the injected configs.** Edit `Headless.NET.Sdk.Analyzers.editorconfig` or `Headless.NET.Sdk.Tests.editorconfig`; each keeps one section per analyzer family with rules sorted by ID. The compiler and ReSharper's `jb inspectcode` both read them. `configurations/editorconfig.txt` is an editor-only scaffold, because a consumer `.editorconfig` outranks the SDK and a copied severity would pin that repository to the SDK version it was copied from. `editorconfig_scaffold_should_not_carry_analyzer_settings` fails if one is added. This repository's own root `.editorconfig` is generated from those files by `python3 eng/tools/sync_root_editorconfig.py`, because its projects use plain `Microsoft.NET.Sdk`; rerun the script after editing a shipped config, or `root_editorconfig_should_match_the_injected_configs` fails.
 - **Version pins move together.** A tool or analyzer version appears in `Directory.Packages.props`, in the shipped props that expose it, and in `tests/Headless.NET.Sdk.TestToolVersions.Anchor`. The anchor exists only so that Dependabot opens bump PRs. `VersionConsistencyTests` fails when the three disagree.
 - **Test names** use `should_{action}_{expected}_when_{condition}`.

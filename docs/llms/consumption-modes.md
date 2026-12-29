@@ -86,7 +86,7 @@ An AppHost on Aspire 17 no longer needs `Aspire.AppHost.Sdk`, so it can use Head
 </Project>
 ```
 
-A project that still names `Aspire.AppHost.Sdk/17.0.2` reports ASPIRE012, which fails CI and AI-agent builds. See [Aspire's migration guidance](https://aka.ms/aspire/diagnostics/aspire012).
+A project that still names `Aspire.AppHost.Sdk/17.0.2` reports ASPIRE012. See [Aspire's migration guidance](https://aka.ms/aspire/diagnostics/aspire012).
 
 ## PackageReference
 
@@ -139,7 +139,7 @@ Each package pairs with one Microsoft SDK:
 
 ### HSDK001
 
-Warning HSDK001 means that the restore settings are weaker than the bootstrap. The message names the missing settings. Like other warnings, it fails CI and AI-agent builds.
+Warning HSDK001 means that the restore settings are weaker than the bootstrap. The message names the missing settings.
 
 - An unset audit property takes NuGet's default. A project that targets `net10.0` or later needs no audit settings; an earlier target needs `NuGetAuditMode=all`.
 - On CI, a project with a lock file also needs `RestoreLockedMode=true`. The check reads that value from `Directory.Build.props` or the command line, not from the project file.

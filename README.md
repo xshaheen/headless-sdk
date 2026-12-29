@@ -61,7 +61,7 @@ The project now builds without warnings.
 
 ## What changes in your build
 
-- **Warnings are errors on CI and in AI-agent builds.** A local build only warns. See [CI, restore, and AI-agent builds](docs/llms/ci-and-restore.md).
+- **Compiler and analyzer warnings are errors on CI and in Release builds.** Local Debug builds only warn, and `HeadlessTreatWarningsAsErrors` lets any project opt out or opt in. See [CI, Release, and restore](docs/llms/ci-and-restore.md).
 - **Six analyzer packages and every .NET analyzer category run.** You can change the severity of a rule in your `.editorconfig`, but you cannot remove the packages. See [Analyzers and banned APIs](docs/llms/analyzers.md).
 - **Some common APIs are banned.** The lists cover error-prone .NET APIs such as `DateTime.Now`, all of Newtonsoft.Json, and the .NET guard helpers. The guard message suggests `Headless.Checks`, which also has no license. You can turn off each list.
 - **Restore audits every dependency.** Vulnerabilities appear as warnings and never fail the build by default.
@@ -103,7 +103,7 @@ Each package contains the whole baseline, so a project needs only one of them.
 - All five consumption modes get the same build, pack, and analyzer policy. PackageReference also needs the [restore bootstrap](docs/llms/consumption-modes.md#restore-bootstrap).
 - A package affects only the project that references it. The packages contain no `buildTransitive` assets.
 - Single-target and multi-target projects are both supported.
-- Quality policies are mandatory, except where [Properties](docs/llms/properties.md) documents a setting. A local build may skip analyzers; CI and AI-agent builds always run them, except in [the runner that BenchmarkDotNet generates](docs/llms/ci-and-restore.md#benchmarkdotnet-runner).
+- Quality policies are mandatory, except where [Properties](docs/llms/properties.md) documents a setting. A local Debug build may skip analyzers; CI, Release, and warning-gated builds always run them, except in [the runner that BenchmarkDotNet generates](docs/llms/ci-and-restore.md#benchmarkdotnet-runner).
 
 ## Use it with AI agents
 
@@ -115,7 +115,7 @@ Each package contains the whole baseline, so a project needs only one of them.
 - [Consumption modes](docs/llms/consumption-modes.md)
 - [Properties](docs/llms/properties.md)
 - [Analyzers and banned APIs](docs/llms/analyzers.md)
-- [CI, restore, and AI-agent builds](docs/llms/ci-and-restore.md)
+- [CI, Release, and restore](docs/llms/ci-and-restore.md)
 - [Testing](docs/llms/testing.md) <a id="idle-thread-pool-workers-in-test-hosts"></a>
 - [Packaging and runtime defaults](docs/llms/packaging.md)
 - [Scaffolding and assembly metadata](docs/llms/scaffolding.md)

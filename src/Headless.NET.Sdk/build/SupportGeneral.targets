@@ -2,13 +2,14 @@
   <Import Project="$(MSBuildThisFileDirectory)SupportNuGetWarningPolicy.props" />
 
   <!--
-    The quality gate is applied only here, after the consumer project body, so a consumer value cannot
-    weaken it. SupportQualityGate.targets decides which builds and projects get it.
+    The compiler and analyzer warning gate is applied here, after the consumer project body.
+    SupportQualityGate.targets resolves HeadlessTreatWarningsAsErrors and excludes tool-generated
+    projects. Compiler warnings (including active nullable warnings) and analyzer warnings become
+    errors without forcing MSBuildTreatWarningsAsErrors or overriding .editorconfig nullable
+    severities via WarningsAsErrors=nullable.
   -->
-  <PropertyGroup Label="CI / LLM Quality Gate" Condition=" '$(_HeadlessEnforceQualityGate)' == 'true' ">
+  <PropertyGroup Label="Warning Quality Gate" Condition=" '$(_HeadlessEnforceQualityGate)' == 'true' ">
     <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
-    <MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
-    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
     <_HeadlessWarningsNotAsErrors>NETSDK1138;$(_HeadlessNuGetWarningsNotAsErrors)</_HeadlessWarningsNotAsErrors>
   </PropertyGroup>
 
@@ -16,25 +17,11 @@
     CheckSdkVulnerabilities findings about the installed .NET SDK: known vulnerabilities, end of
     life, and a feature band with no newer release. Like the audit findings, they depend on what
     Microsoft published since, not on the change being built. SupportGeneral.props turns the check
-    on, so no build may fail on it, a local TreatWarningsAsErrors=true build included.
+    on, so no build may fail on it, a local TreatWarningsAsErrors=true or MSBuildTreatWarningsAsErrors=true
+    build included.
   -->
   <PropertyGroup Label="SDK Status Findings">
     <_HeadlessWarningsNotAsErrors>$(_HeadlessWarningsNotAsErrors);NETSDK1238;NETSDK1239;NETSDK1240</_HeadlessWarningsNotAsErrors>
-  </PropertyGroup>
-
-  <!--
-    WarningsAsErrors=nullable expands to a command-line promotion of every nullable diagnostic, and
-    a command-line option outranks a global analyzer config. Without this exemption the CS8604
-    `severity = none` in Headless.NET.Sdk.Tests.editorconfig is ignored exactly where the gate is
-    on, and every test that passes null at a contract edge fails a CI or agent build. Keep this list
-    in step with the nullable (CS86xx) relaxations in that file.
-  -->
-  <PropertyGroup
-    Label="Test Nullable Relaxations"
-    Condition=" '$(_HeadlessEnforceQualityGate)' == 'true'
-      and ('$(IsTestProject)' == 'true' or '$(IsTestHarnessProject)' == 'true') "
-  >
-    <_HeadlessWarningsNotAsErrors>$(_HeadlessWarningsNotAsErrors);CS8604</_HeadlessWarningsNotAsErrors>
   </PropertyGroup>
 
   <!--

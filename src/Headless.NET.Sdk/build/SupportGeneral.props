@@ -56,8 +56,7 @@
     <!--
       ReportAnalyzer is analyzer profiling, not a correctness feature: it makes the compiler time
       every analyzer callback and print a per-analyzer table, on every build. Leave it unset by
-      default everywhere (local, AI-agent, and CI); pass `-p:ReportAnalyzer=true` when profiling
-      analyzers.
+      default everywhere; pass `-p:ReportAnalyzer=true` when profiling analyzers.
     -->
     <SuppressNETCoreSdkPreviewMessage Condition="'$(SuppressNETCoreSdkPreviewMessage)' == ''"
       >false</SuppressNETCoreSdkPreviewMessage>
@@ -80,10 +79,10 @@
       >false</CodeAnalysisTreatWarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!--
-      Inner-loop choices, not policy: a local build may skip analyzers during build or live
+      Inner-loop choices, not policy: a local Debug build may skip analyzers during build or live
       analysis. Guarded so a consumer value wins under PackageReference consumption, where this
       file evaluates after Directory.Build.props. SupportMandatoryAnalyzers.targets forces both
-      back on for CI and AI-agent builds, which are where the quality gate is enforced.
+      back on for CI, Release, and warning-gated builds.
     -->
     <RunAnalyzersDuringBuild Condition="'$(RunAnalyzersDuringBuild)' == ''">true</RunAnalyzersDuringBuild>
     <RunAnalyzersDuringLiveAnalysis Condition="'$(RunAnalyzersDuringLiveAnalysis)' == ''"

@@ -256,10 +256,53 @@ class Foo { }
     }
 
     [Fact]
-    public async Task should_not_detect_llm_context_by_default()
+    public async Task should_ignore_ai_agent_environment_variables_in_local_debug_builds()
     {
-        // The harness neutralizes every agent variable (this suite itself usually runs under one),
-        // so a plain consumer build must see no LLM context and no warning escalation.
+        // AI coding-agent and editor environment variables must not silently flip local Debug builds
+        // into warnings-as-errors.
+        await using var project = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: $"Headless.NET.Sdk/{fixture.PackageVersion}",
+            targetFramework: "net10.0",
+            includePackageReference: false,
+            extraProperties: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["HeadlessEnforceConfigureAwait"] = "true",
+            },
+            environmentOverrides: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["CLAUDECODE"] = "1",
+                ["ZED_TERM"] = "1",
+                ["GEMINI_CLI"] = "1",
+            },
+            additionalFiles: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Repro.cs"] =
+                    "namespace ConsumerProject; public static class Repro { public static async System.Threading.Tasks.Task M() => await System.Threading.Tasks.Task.Delay(1); }",
+            }
+        );
+
+        var properties = await project.EvaluateHeadlessPropertiesAsync();
+
+        Assert.Equal("false", properties["HeadlessTreatWarningsAsErrors"]);
+        Assert.Equal("false", properties["CodeAnalysisTreatWarningsAsErrors"]);
+        Assert.Empty(properties["MSBuildTreatWarningsAsErrors"]);
+
+        var build = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} --no-incremental -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+
+        Assert.True(build.ExitCode == 0, build.Output);
+        Assert.Contains("warning CA2007", build.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task should_enable_warnings_as_errors_for_release_without_ci_side_effects_or_msbuild_escalation()
+    {
+        // Release and CI default HeadlessTreatWarningsAsErrors to true for compiler and analyzer
+        // warnings without forcing MSBuildTreatWarningsAsErrors, and Release alone does not turn
+        // on CI-only behavior (locked restore, SBOM, ContinuousIntegrationBuild).
         await using var project = await ConsumerProject.CreateAsync(
             fixture.PackageVersion,
             fixture.PackageSourceDirectory,
@@ -267,57 +310,46 @@ class Foo { }
             includePackageReference: false
         );
 
-        var properties = await project.EvaluateHeadlessPropertiesAsync();
+        var debug = await project.EvaluateHeadlessPropertiesAsync();
+        var release = await project.EvaluateHeadlessPropertiesAsync("-p:Configuration=Release");
+        var ci = await project.EvaluateHeadlessPropertiesAsync("-p:CI=true");
 
-        Assert.Equal("false", properties["HeadlessIsLlmContext"]);
-        Assert.Empty(properties["MSBuildTreatWarningsAsErrors"]);
-    }
+        Assert.Equal("false", debug["HeadlessTreatWarningsAsErrors"]);
+        Assert.Equal("false", debug["CodeAnalysisTreatWarningsAsErrors"]);
+        Assert.Empty(debug["MSBuildTreatWarningsAsErrors"]);
 
-    [Fact]
-    public async Task should_enable_warnings_as_errors_for_llm_context_without_ci_side_effects()
-    {
-        // An AI coding agent driving the build gets the warning gate so it fixes warnings in the
-        // same session - but must NOT inherit CI-only behavior (SBOM, locked restore).
-        await using var project = await ConsumerProject.CreateAsync(
-            fixture.PackageVersion,
-            fixture.PackageSourceDirectory,
-            sdk: $"Headless.NET.Sdk/{fixture.PackageVersion}",
-            includePackageReference: false,
-            environmentOverrides: new Dictionary<string, string>(StringComparer.Ordinal) { ["CLAUDECODE"] = "1" }
-        );
+        Assert.Equal("true", release["HeadlessTreatWarningsAsErrors"]);
+        Assert.Equal("true", release["CodeAnalysisTreatWarningsAsErrors"]);
+        Assert.Empty(release["MSBuildTreatWarningsAsErrors"]);
+        Assert.NotEqual("true", release["ContinuousIntegrationBuild"]);
+        Assert.NotEqual("true", release["GenerateSBOM"]);
+        Assert.Empty(release["RestoreLockedMode"]);
 
-        var properties = await project.EvaluateHeadlessPropertiesAsync();
-
-        Assert.Equal("true", properties["HeadlessIsLlmContext"]);
-        Assert.Equal("true", properties["MSBuildTreatWarningsAsErrors"]);
-        Assert.Equal("true", properties["CodeAnalysisTreatWarningsAsErrors"]);
-        Assert.NotEqual("true", properties["ContinuousIntegrationBuild"]);
-        Assert.NotEqual("true", properties["GenerateSBOM"]);
-        Assert.Empty(properties["RestoreLockedMode"]);
+        Assert.Equal("true", ci["HeadlessTreatWarningsAsErrors"]);
+        Assert.Equal("true", ci["CodeAnalysisTreatWarningsAsErrors"]);
+        Assert.Empty(ci["MSBuildTreatWarningsAsErrors"]);
     }
 
     [Fact]
     public async Task should_report_analyzer_timings_only_when_opted_in()
     {
         // Analyzer profiling costs every compile while most CI builds run quiet and discard the
-        // timing table, so local, agent, and CI builds all leave it unset unless opted in.
+        // timing table, so local Debug, Release, and CI builds all leave it unset unless opted in.
         await using var project = await ConsumerProject.CreateAsync(
             fixture.PackageVersion,
             fixture.PackageSourceDirectory,
             sdk: $"Headless.NET.Sdk/{fixture.PackageVersion}",
-            includePackageReference: false,
-            environmentOverrides: new Dictionary<string, string>(StringComparer.Ordinal) { ["CLAUDECODE"] = "1" }
+            includePackageReference: false
         );
 
-        var agent = await project.EvaluateHeadlessPropertiesAsync();
+        var release = await project.EvaluateHeadlessPropertiesAsync("-p:Configuration=Release");
         var ci = await project.EvaluateHeadlessPropertiesAsync("-p:ContinuousIntegrationBuild=true");
         var ciOptIn = await project.EvaluateHeadlessPropertiesAsync(
             "-p:ContinuousIntegrationBuild=true -p:ReportAnalyzer=true"
         );
         var localOptIn = await project.EvaluateHeadlessPropertiesAsync("-p:ReportAnalyzer=true");
 
-        Assert.Equal("true", agent["HeadlessIsLlmContext"]);
-        Assert.Empty(agent["ReportAnalyzer"]);
+        Assert.Empty(release["ReportAnalyzer"]);
         Assert.Empty(ci["ReportAnalyzer"]);
         Assert.Equal("true", ciOptIn["ReportAnalyzer"]);
         Assert.Equal("true", localOptIn["ReportAnalyzer"]);
@@ -339,12 +371,10 @@ class Foo { }
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task should_honor_local_analyzer_run_opt_outs_only_outside_ci_and_agent_builds(
-        bool includePackageReference
-    )
+    public async Task should_honor_local_analyzer_run_opt_outs_only_in_local_debug_builds(bool includePackageReference)
     {
-        // The inner-loop opt-outs must survive both consumption modes locally, while the CI and
-        // agent gates, where findings are enforced, must still run analyzers during build.
+        // The inner-loop opt-outs must survive both consumption modes in local Debug builds, while
+        // CI, Release, and warning-gated builds still force analyzers on.
         await using var project = await ConsumerProject.CreateAsync(
             fixture.PackageVersion,
             fixture.PackageSourceDirectory,
@@ -364,24 +394,27 @@ class Foo { }
 
         var local = await project.EvaluateHeadlessPropertiesAsync();
         var ci = await project.EvaluateHeadlessPropertiesAsync("-p:ContinuousIntegrationBuild=true");
-        var agent = await project.EvaluateHeadlessPropertiesAsync("-p:HeadlessIsLlmContext=true");
+        var release = await project.EvaluateHeadlessPropertiesAsync("-p:Configuration=Release");
+        var debugGated = await project.EvaluateHeadlessPropertiesAsync("-p:HeadlessTreatWarningsAsErrors=true");
 
         Assert.Equal("false", local["RunAnalyzersDuringBuild"]);
         Assert.Equal("false", local["RunAnalyzersDuringLiveAnalysis"]);
         Assert.Equal("true", ci["RunAnalyzersDuringBuild"]);
         Assert.Equal("true", ci["RunAnalyzersDuringLiveAnalysis"]);
-        Assert.Equal("true", agent["RunAnalyzersDuringBuild"]);
-        Assert.Equal("true", agent["RunAnalyzersDuringLiveAnalysis"]);
+        Assert.Equal("true", release["RunAnalyzersDuringBuild"]);
+        Assert.Equal("true", release["RunAnalyzersDuringLiveAnalysis"]);
+        Assert.Equal("true", debugGated["RunAnalyzersDuringBuild"]);
+        Assert.Equal("true", debugGated["RunAnalyzersDuringLiveAnalysis"]);
 
         // Roslyn honors RunAnalyzersDuringBuild only while RunAnalyzers is empty, so prove the
-        // analyzers actually skip locally and run for an agent, not just the property values.
+        // analyzers actually skip in local Debug and run in Release, not just the property values.
         var build =
             $"build {Quote(project.ProjectFilePath)} --no-incremental -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}";
         var localBuild = await project.RunDotNetAsync(build);
         Assert.True(localBuild.ExitCode == 0, localBuild.Output);
         Assert.DoesNotContain("RS0030", localBuild.Output, StringComparison.Ordinal);
-        var agentBuild = await project.RunDotNetAsync($"{build} -p:HeadlessIsLlmContext=true");
-        Assert.Contains("RS0030", agentBuild.Output, StringComparison.Ordinal);
+        var releaseBuild = await project.RunDotNetAsync($"{build} -c Release");
+        Assert.Contains("RS0030", releaseBuild.Output, StringComparison.Ordinal);
 
         await using var defaults = await ConsumerProject.CreateAsync(
             fixture.PackageVersion,
@@ -395,32 +428,73 @@ class Foo { }
         Assert.Equal("true", defaultProperties["RunAnalyzersDuringLiveAnalysis"]);
     }
 
-    [Fact]
-    public async Task should_respect_consumer_llm_context_opt_out()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task should_respect_consumer_headless_treat_warnings_as_errors_opt_out_and_opt_in(
+        bool includePackageReference
+    )
     {
-        await using var project = await ConsumerProject.CreateAsync(
+        var warningFiles = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Repro.cs"] =
+                "namespace ConsumerProject; public static class Repro { public static async System.Threading.Tasks.Task M() => await System.Threading.Tasks.Task.Delay(1); }",
+        };
+
+        // Explicit opt-out keeps compiler/analyzer warnings non-fatal in both Release and CI.
+        await using var optedOut = await ConsumerProject.CreateAsync(
             fixture.PackageVersion,
             fixture.PackageSourceDirectory,
-            sdk: $"Headless.NET.Sdk/{fixture.PackageVersion}",
-            includePackageReference: false,
+            sdk: includePackageReference ? "Microsoft.NET.Sdk" : $"Headless.NET.Sdk/{fixture.PackageVersion}",
+            targetFramework: "net10.0",
+            includePackageReference: includePackageReference,
             extraProperties: new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                ["HeadlessIsLlmContext"] = "false",
+                ["HeadlessEnforceConfigureAwait"] = "true",
+                ["HeadlessTreatWarningsAsErrors"] = "false",
             },
-            environmentOverrides: new Dictionary<string, string>(StringComparer.Ordinal) { ["CLAUDECODE"] = "1" }
+            additionalFiles: warningFiles
         );
 
-        var properties = await project.EvaluateHeadlessPropertiesAsync();
+        var releaseOptOut = await optedOut.RunDotNetAsync(
+            $"build {Quote(optedOut.ProjectFilePath)} -c Release --no-incremental -p:RestoreConfigFile={Quote(optedOut.NuGetConfigPath)}"
+        );
+        Assert.True(releaseOptOut.ExitCode == 0, releaseOptOut.Output);
+        Assert.Contains("warning CA2007", releaseOptOut.Output, StringComparison.Ordinal);
 
-        Assert.Equal("false", properties["HeadlessIsLlmContext"]);
-        Assert.Empty(properties["MSBuildTreatWarningsAsErrors"]);
+        var ciOptOut = await optedOut.RunDotNetAsync(
+            $"build {Quote(optedOut.ProjectFilePath)} --no-incremental -p:CI=true -p:RestoreConfigFile={Quote(optedOut.NuGetConfigPath)}"
+        );
+        Assert.True(ciOptOut.ExitCode == 0, ciOptOut.Output);
+        Assert.Contains("warning CA2007", ciOptOut.Output, StringComparison.Ordinal);
+
+        // Explicit opt-in fails local Debug builds on warnings.
+        await using var optedIn = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: includePackageReference ? "Microsoft.NET.Sdk" : $"Headless.NET.Sdk/{fixture.PackageVersion}",
+            targetFramework: "net10.0",
+            includePackageReference: includePackageReference,
+            extraProperties: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["HeadlessEnforceConfigureAwait"] = "true",
+                ["HeadlessTreatWarningsAsErrors"] = "true",
+            },
+            additionalFiles: warningFiles
+        );
+
+        var debugOptIn = await optedIn.RunDotNetAsync(
+            $"build {Quote(optedIn.ProjectFilePath)} --no-incremental -p:RestoreConfigFile={Quote(optedIn.NuGetConfigPath)}"
+        );
+        Assert.NotEqual(0, debugOptIn.ExitCode);
+        Assert.Contains("error CA2007", debugOptIn.Output, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task should_fail_build_on_warning_in_llm_context()
+    public async Task should_fail_build_on_warning_in_release_configuration()
     {
-        // CA2007 (via opt-in enforcement) is a deterministic warning source; under an agent
-        // session it must escalate to an error and fail the build.
+        // CA2007 (via opt-in enforcement) is a deterministic warning source; in Release it must
+        // escalate to an error and fail the build by default.
         await using var project = await ConsumerProject.CreateAsync(
             fixture.PackageVersion,
             fixture.PackageSourceDirectory,
@@ -431,7 +505,6 @@ class Foo { }
             {
                 ["HeadlessEnforceConfigureAwait"] = "true",
             },
-            environmentOverrides: new Dictionary<string, string>(StringComparer.Ordinal) { ["CLAUDECODE"] = "1" },
             additionalFiles: new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["Repro.cs"] =
@@ -440,11 +513,48 @@ class Foo { }
         );
 
         var result = await project.RunDotNetAsync(
-            $"build {Quote(project.ProjectFilePath)} --no-incremental -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+            $"build {Quote(project.ProjectFilePath)} -c Release --no-incremental -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
         );
 
         Assert.NotEqual(0, result.ExitCode);
         Assert.Contains("error CA2007", result.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task should_respect_consumer_editorconfig_nullable_severity_under_warning_gate()
+    {
+        // Without WarningsAsErrors=nullable overriding analyzer config, a consumer .editorconfig
+        // severity = none for a CS86xx rule stays effective under Release and CI builds.
+        await using var project = await ConsumerProject.CreateAsync(
+            fixture.PackageVersion,
+            fixture.PackageSourceDirectory,
+            sdk: $"Headless.NET.Sdk/{fixture.PackageVersion}",
+            targetFramework: "net10.0",
+            includePackageReference: false,
+            additionalFiles: new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [".editorconfig"] = """
+                root = true
+
+                [*.cs]
+                dotnet_diagnostic.CS8604.severity = none
+                """,
+                ["NullArgument.cs"] =
+                    "namespace ConsumerProject; public static class NullArgument { public static int Length(string value) => value.Length; public static int Probe(string? value) => Length(value); }",
+            }
+        );
+
+        var ci = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} --no-incremental -p:CI=true -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+        Assert.True(ci.ExitCode == 0, ci.Output);
+        Assert.DoesNotContain("CS8604", ci.Output, StringComparison.Ordinal);
+
+        var release = await project.RunDotNetAsync(
+            $"build {Quote(project.ProjectFilePath)} -c Release --no-incremental -p:RestoreConfigFile={Quote(project.NuGetConfigPath)}"
+        );
+        Assert.True(release.ExitCode == 0, release.Output);
+        Assert.DoesNotContain("CS8604", release.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -528,8 +638,9 @@ class Foo { }
         string testKindProperty
     )
     {
-        // The CI gate adds WarningsAsErrors=nullable, a command-line promotion that outranks the
-        // global analyzer config carrying the test-only CS8604 relaxation.
+        // Headless.NET.Sdk.Tests.editorconfig disables CS8604 for test and test-harness projects;
+        // because the warning gate does not set WarningsAsErrors=nullable, TreatWarningsAsErrors=true
+        // respects that editorconfig severity without needing a WarningsNotAsErrors workaround.
         await using var project = await CreateNullArgumentProjectAsync(testKindProperty);
 
         var result = await BuildNoIncrementalAsync(project);
@@ -715,7 +826,7 @@ class Foo { }
     }
 
     [Fact]
-    public async Task should_treat_msbuild_warnings_as_errors_on_continuous_integration()
+    public async Task should_not_force_msbuild_warnings_as_errors_on_continuous_integration()
     {
         await using var project = await ConsumerProject.CreateAsync(
             fixture.PackageVersion,
@@ -725,7 +836,9 @@ class Foo { }
 
         var properties = await project.EvaluateHeadlessPropertiesAsync("-p:CI=true");
 
-        Assert.Equal("true", properties["MSBuildTreatWarningsAsErrors"]);
+        Assert.Equal("true", properties["HeadlessTreatWarningsAsErrors"]);
+        Assert.Equal("true", properties["CodeAnalysisTreatWarningsAsErrors"]);
+        Assert.Empty(properties["MSBuildTreatWarningsAsErrors"]);
         Assert.NotEqual("true", properties["RestoreLockedMode"]);
     }
 

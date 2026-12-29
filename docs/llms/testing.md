@@ -51,7 +51,7 @@ The SDK references six test extensions and sets their versions:
 | --- | --- |
 | TRX report | Every run |
 | Code coverage | On CI, or with `EnableCodeCoverage=true` |
-| Crash dump, hang dump | On CI and in AI-agent builds, or with `EnableTestDumps=true` |
+| Crash dump, hang dump | On CI, or with `EnableTestDumps=true` |
 | Retry, hot reload | When the command line asks for them |
 
 A run fails if it finds fewer tests than `MinimumExpectedTests`, which defaults to `1`. A repository that uses Central Package Management must not add a `PackageVersion` entry for these extensions, or restore fails with NU1009.

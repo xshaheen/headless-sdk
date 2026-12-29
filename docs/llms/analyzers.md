@@ -57,8 +57,8 @@ CA2000 follows a disposable object through a chain of method calls. The analyzer
 
 | Build | Depth |
 | --- | --- |
-| Local build, editor | 1 |
-| CI, AI-agent build | 2 |
+| Local Debug build, editor | 1 |
+| CI, Release, or warning-gated build | 2 |
 
 A leak behind two factory methods therefore appears first on CI. The command under [Verify](ci-and-restore.md#verify) on the CI page shows it on your machine. A leak behind a longer chain is not reported. These `.editorconfig` lines restore the analyzer's default in every build:
 
@@ -117,7 +117,7 @@ Analyzers take about 40% of compile time on a typical library. This property ski
 </PropertyGroup>
 ```
 
-The property belongs in `Directory.Build.props` or in a file that it imports. CI and AI-agent builds set it back to `true`. A global property (`-p:` or `Directory.Build.rsp`) overrides that, so those builds would skip analyzers too.
+The property belongs in `Directory.Build.props` or in a file that it imports. CI, Release, and warning-gated builds set it back to `true`. A global property (`-p:` or `Directory.Build.rsp`) overrides that, so those builds would skip analyzers too.
 
 When the setting changes, the project recompiles and its analyzers run, so a skipped build does not hide findings from the next one.
 
