@@ -31,28 +31,42 @@ A change that works in the one consumer build you tried is often wrong in the ot
 
 Use the `make` targets; `make help` lists them. A fresh clone or worktree needs `make bootstrap` (tools, restore, hooks); `make doctor` names any missing prerequisite with its fix.
 
-- **`make test-static`** runs the repository-only test classes (analyzer rule coverage, version pins, test discipline) in seconds. Run it after any edit to a config file or a version pin.
-- **`make verify`** runs the CI sequence: restore, `--no-incremental` build, pack, then the full suite, which takes minutes. It writes `artifacts/proof/<run>/summary.md`. State its result in the PR's Test section by behavior; never paste it.
-- **`make test-class CLASS='*Name*'`** reruns matching tests against the packages from the last `make verify`. Those packages go stale when anything under `src/` changes, so rerun `make verify` first.
-- **`make test-failed`** reruns, through `make test-class`, only the classes that failed in the last `make verify`, against its packages; it refuses when `src/` changed since that pack.
-- **`make verify-affected`** is the gate to run once, on the final head, before you publish. It runs `make check`: `format-check`, `test-static`, then `verify`. The repo has one solution and one test project, so there is no narrower affected scope.
-- **`make prove TEST='*method*' [BASE=origin/main]`** is a fix's regression proof: it runs the tests TEST selects on the merge base, with this checkout's changed test files copied in, then here, and passes only when they fail there and pass here. The PR's Test section names that test by the behavior it holds and says it fails on the base. Read the base log's tail: a base too old for the installed SDK (`global.json` disables roll-forward) also fails, for a reason that is not the bug.
-- **`make build`** is incremental and asserts restore instead of restoring (run `make restore` after a package change). `make rebuild` is CI's `--no-incremental` build.
-- **`HEADLESS_CONSUMER_SDK_VERSION=<version>`** picks the SDK that every throwaway consumer project builds with. The repository pins SDK 11 in `global.json` and builds and packs with it, but the consumer suite also has to pass on SDK 10, so CI runs each shard once unset (the pinned SDK) and once with `10.0.100`. Set it for any `make test-class` or `make verify` run: the fixture writes a `global.json` into each consumer with that version and `rollForward: latestFeature`, so the matching SDK must be installed. Tests that need a newer SDK than the one selected, such as the `net11.0` consumers, skip themselves with `Assert.SkipUnless`. A test that writes its own consumer `global.json` splices in `TestRepository.ConsumerSdkPinJson`; one that copies the repository's takes `TestRepository.ConsumerSdkVersion`, so neither hardcodes a version.
+| When | Run |
+| --- | --- |
+| After an edit | `make build` (incremental; run `make restore` after a package change) |
+| After an edit to a config file or a version pin | `make test-static`, which takes seconds |
+| In the loop | `make test-class CLASS='*Name*'`, against the packages from the last `make verify` |
+| After any edit under `src/` | `make verify` first, because the packages that `make test-class` uses are stale |
+| After a narrow fix to a failed `make verify` | `make test-failed`; it refuses when `src/` changed since that pack |
+| To prove a bug fix | `make prove TEST='*method*'` (fails on the merge base, passes here) |
+| Once, on the final head, before you publish | `make verify-affected`, the full gate; this repository has no narrower affected scope |
+
+The suite must pass on two consumer SDKs: CI runs each shard on the SDK that `global.json` pins and again with `HEADLESS_CONSUMER_SDK_VERSION=10.0.100`.
 
 ## Rules the code does not state
 
-- **Local packs need a unique version.** The integration fixture refuses a package version that already exists in `~/.nuget/packages`, because the cached copy would shadow the packages under test. The Makefile packs as `0.0.0-local.<unix-time>`. When you pack by hand, pass `-p:MinVerVersionOverride=<x.y.z>-local.<n>`.
-- **The build fails on unformatted C#.** `CSharpier.MSBuild` reports `Was not formatted` as a build error and does not fix the file. Run `dotnet tool restore`, then `dotnet csharpier format <path>`. After `make hooks`, the pre-commit hook formats staged C# files and the pre-push hook checks the C# files changed against upstream; neither builds. Keep the CSharpier version in `dotnet-tools.json` equal to the `CSharpier.MSBuild` version in `Directory.Packages.props`.
+- **Local packs need a unique version.** A version already in `~/.nuget/packages` would shadow the packages under test, so the fixture refuses it. When you pack by hand, pass `-p:MinVerVersionOverride=<x.y.z>-local.<n>`.
+- **The build fails on unformatted C#** and does not fix it. Run `dotnet csharpier format <path>`.
 - **The SDK's own projects use plain `Microsoft.NET.Sdk`.** `Headless.NET.Sdk` policy targets are product behavior covered by the integration tests and do not apply to this repository's own projects.
-- **Severities live only in the injected configs.** Edit `Headless.NET.Sdk.Analyzers.editorconfig` or `Headless.NET.Sdk.Tests.editorconfig`; each keeps one section per analyzer family with rules sorted by ID. The compiler and ReSharper's `jb inspectcode` both read them. `configurations/editorconfig.txt` is an editor-only scaffold, because a consumer `.editorconfig` outranks the SDK and a copied severity would pin that repository to the SDK version it was copied from. `editorconfig_scaffold_should_not_carry_analyzer_settings` fails if one is added. This repository's own root `.editorconfig` is generated from those files by `python3 eng/tools/sync_root_editorconfig.py`, because its projects use plain `Microsoft.NET.Sdk`; rerun the script after editing a shipped config, or `root_editorconfig_should_match_the_injected_configs` fails.
-- **Version pins move together.** A tool or analyzer version appears in `Directory.Packages.props`, in the shipped props that expose it, and in `tests/Headless.NET.Sdk.TestToolVersions.Anchor`. The anchor exists only so that Dependabot opens bump PRs. `VersionConsistencyTests` fails when the three disagree.
+- **Severities live only in the injected configs,** `Headless.NET.Sdk.Analyzers.editorconfig` and `Headless.NET.Sdk.Tests.editorconfig`, one section per analyzer family with rules sorted by ID. Never copy one into the scaffold `configurations/editorconfig.txt`. After an edit, run `make sync-editorconfig` to regenerate the root `.editorconfig`.
+- **Version pins move together:** `Directory.Packages.props`, the shipped props that expose the version, and `tests/Headless.NET.Sdk.TestToolVersions.Anchor`.
 - **Test names** use `should_{action}_{expected}_when_{condition}`.
-- **Tests never wait on time.** `tests/BannedSymbols.Tests.txt` bans sleeps, `Task.Delay`, `Stopwatch`, and clock reads in test code (RS0030, an error); banned APIs inside a consumer-source string are not test code and are unaffected. A line that truly depends on real time suppresses RS0030 with the reason on the pragma: `#pragma warning disable RS0030 // wall-clock: <why>` or `// real-wait: <why>`. `TestDisciplineTests` (in `make test-static`) fails on a suppression without one, on an unconditional skip that names no issue (`#123` or a URL), and on a `Timeout` on `[Fact]` or `[Theory]`. A platform skip uses `Assert.SkipUnless(<capability>, <why>)`.
+- **Tests never wait on time.** Sleeps, `Task.Delay`, `Stopwatch`, and clock reads are build errors in test code. A line that truly needs real time suppresses RS0030 with `// wall-clock: <why>` or `// real-wait: <why>` on the pragma.
+- **CI always reports `final-status`.** Never add a workflow-level `paths` filter to `ci.yml`: the skipped workflow would never report the check that `main` requires.
+- **Publishing is external and irreversible.** Push a tag or create a release only when explicitly asked.
+
+Before acting on any task below, read its reference:
+
+| Before you | Read |
+| --- | --- |
+| Read a `make prove` base log, select a consumer SDK, or write a test that creates a consumer `global.json` | [Build and test](docs/contributing/build-and-test.md) |
+| Change an analyzer severity, a version pin, or a test's use of real time | [Build and test](docs/contributing/build-and-test.md#analyzer-severities) |
+| Change a workflow, add a test class (it lands in a CI shard), or release | [CI and releases](docs/contributing/ci-and-releases.md) |
+| Open or rewrite a pull request description | [Pull requests](docs/contributing/pull-requests.md) |
 
 ## Documentation
 
-`docs/llms/` is the consumer contract. Its reader is a coding agent, or a person, in a repository that uses the packages. That reader has the installed package and its own project files, but none of this repository's source, tests, or history. Keep contributor rules in this file.
+`docs/llms/` is the consumer contract. Its reader is a coding agent, or a person, in a repository that uses the packages. That reader has the installed package and its own project files, but none of this repository's source, tests, or history. Keep contributor rules in this file and `docs/contributing/`.
 
 | Surface | Owns |
 | --- | --- |
@@ -66,18 +80,8 @@ Use the `make` targets; `make help` lists them. A fresh clone or worktree needs 
 - **Keep the anchors that shipped packages link to:** `consumption-modes.md#hsdk001`, and the `<a id>` anchors in `README.md`.
 - **Build every example you change** as a consumer project, in a local build and with `CI=true`.
 
-## CI and releases
-
-- `main` requires the `final-status` job in `ci.yml`, so CI runs on every pull request and `final-status` always reports. Never add a workflow-level `paths` filter to `ci.yml`: a skipped workflow never reports the required check, and the pull request waits on it forever. The `changes` job decides instead: on a pull request that touches only files it lists as non-code (agent notes, the `Makefile`, hooks, editor settings, the PR template, Dependabot config), `validate` skips and `final-status` passes. Every other path counts as a code input, so add a new file to that list only when nothing CI builds, packs, or tests reads it. Pushes to `main` and dispatches always validate.
-- CI and Publish both call `validate.yml`, which packs once and then runs the Linux test shards and the platform smoke jobs in parallel. The macOS smoke job runs only in Publish. Put a new validation job in `validate.yml`; add any other new CI job to the `needs` of `final-status`, and make `final-status` fail when that job fails or is cancelled.
-- The Linux suite runs in six shards on `ubuntu-24.04-arm`: five name their test classes and the sixth excludes those names, so a new class lands in the sixth. Tests run in parallel within a class too (`xunit.runner.json`, `parallelMode: all`), so a shard is bound by its runner's cores: balance shards by the summed test time of their classes on the .NET 10 consumer SDK, and when you add a class to a named shard, also exclude it from the last one. A class groups tests by topic, and a test that must not overlap another sets `DisableParallelization`.
-- Consumer builds in the suite share one NuGet HTTP cache (`Headless.NET.Sdk.Tests/nuget-http-cache` under the temp folder, kept across runs) and restore into their own packages folders. Delete that folder to make the next run fetch from nuget.org cold.
-- Release tags have no `v` prefix: `0.4.3`, not `v0.4.3`. MinVer ignores prefixed tags.
-- Pushing a tag publishes to GitHub Packages (`publish.yml`). The NuGet.org job runs only for a published GitHub Release and waits for environment approval. It does not rebuild: it publishes the packages from that tag's successful push run. Publishing is external and irreversible: push a tag or create a release only when explicitly asked.
-- A version is published once. If a release goes out partly, inspect both registries and ship the next version.
-
 ## Pull requests
 
-- **Write the PR description for the reviewer, in the shape the change needs:** there is no template to fill. Open with one or two sentences on what is different now and what was wrong before. Then add only what the diff cannot show: the problem as whoever hit it saw it; what now behaves differently and why it works; a contract change as its consumer sees it, and who it breaks; what a revert cannot undo; the questions you want answered, each linked to its hunk; and what shows it works on the head commit, by behavior, including what was not verified, summarized in a sentence from any gate summary or test report and never its table, output, or path; name a command only when it is the focused test command a reviewer can rerun (a test file or filter), never a gate or wrapper; for a fix, name the test that fails without it. Keep prose outside tables and code under about 300 words (450 for a large PR). Name headings for their content, and put screenshots, or a short clip for motion or timing, beside the claim they prove. A small change can be its summary and one line of proof.
-- **Split by kind of change.** Version pin bumps, the regenerated root `.editorconfig`, and renames go in their own PR, stacked under the behavior change, so the behavior change reads on its own.
+- **One PR per logical change against `main`.** Version pin bumps, the regenerated root `.editorconfig`, and renames land first in their own PR, so the behavior change reads on its own. Stack PRs only when asked.
 - **This repository is public.** A title, description, commit message, or comment never names a private repository, a client or consumer app, or a local path. Write "a consumer app" and state the fact: which project type, consumption mode, and property misbehaved.
+- **Summarize proof in one sentence,** by behavior. Before writing the description, read [Pull requests](docs/contributing/pull-requests.md).
