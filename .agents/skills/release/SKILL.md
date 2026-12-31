@@ -19,8 +19,8 @@ Read [CI and releases](../../../docs/contributing/ci-and-releases.md#releases) f
 ## Step 1: Choose the commit and version
 
 1. Run `git fetch --tags origin`. `SHA` is `git rev-parse origin/main` unless the owner names another commit, and `PREV` is the newest tag. Tags have no `v` prefix, because MinVer ignores one that does.
-2. Read every check on `SHA`: `gh api repos/xshaheen/headless-sdk/commits/$SHA/check-runs --paginate --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'`. Each must be `success` or `skipped`. Wait for running checks in the background.
-3. Read `git diff $PREV..$SHA -- src/ README.md docs/llms/` against the README's **Support contract**. Before 1.0, a break or a new feature raises the minor version, and anything else raises the patch. A break includes a build that passed and now fails: a stricter severity, a new banned API, a removed property, or a changed default.
+2. Read every check on `SHA`: `gh api repos/xshaheen/headless-sdk/commits/$SHA/check-runs --paginate --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'`. `Final status` must be there with `success`, and every other check must be `success` or `skipped`. Just after a merge the list can be empty or incomplete, so wait for it in the background.
+3. Read `git diff $PREV..$SHA -- src/ README.md docs/llms/ Directory.Build.props Directory.Build.targets THIRD-PARTY-NOTICES.txt logo.png` against the README's **Support contract**. Before 1.0, a break or a new feature raises the minor version, and anything else raises the patch. A break includes a build that passed and now fails: a stricter severity, a new banned API, a removed property, or a changed default.
 
 **Stop if** a check failed or nothing that ships changed.
 
@@ -47,7 +47,8 @@ No tool drafts them. Follow the shape of the previous release (`gh release view 
 
 ## Step 5: Verify
 
-- **NuGet.org:** each of the six package IDs under `src/` lists the version at `https://api.nuget.org/v3-flatcontainer/<lowercase id>/index.json`. Indexing can take several minutes, so check again in the background before you call one missing.
+- **GitHub Packages:** each of the six package IDs under `src/` lists the version: `gh api users/xshaheen/packages/nuget/<id>/versions --jq '.[].name'`. Check all six, because the workflow pushes them one at a time. A 403 means the token lacks `read:packages`, so report the feed as not verified.
+- **NuGet.org:** when Step 4 ran, each of the six package IDs under `src/` lists the version at `https://api.nuget.org/v3-flatcontainer/<lowercase id>/index.json`. Indexing can take several minutes, so check again in the background before you call one missing.
 - **Restore:** outside this repository, build a scratch project whose `global.json` pins `Headless.NET.Sdk` to `$VERSION` under `msbuild-sdks`, from a feed this release reached. A 401 or 403 from GitHub Packages means the credential is missing, so report the restore as not verified.
 
 ## When it fails
@@ -55,7 +56,7 @@ No tool drafts them. Follow the shape of the previous release (`gh release view 
 Read the failed job's log first.
 
 - **A runner or network fault before any push:** run `gh run rerun <id> --failed` once. A second failure is a real one.
-- **A code fault, with nothing pushed:** fix it through a normal pull request and repeat Step 1. Then delete the remote tag, tag the fixed commit, and push it.
+- **A code fault, with nothing pushed:** first delete the draft (`gh release delete "$VERSION" --yes`) and the tag on the remote and locally (`git push origin ":refs/tags/$VERSION"`, `git tag -d "$VERSION"`). Then fix it through a normal pull request and repeat from Step 1. While the failed tag exists, Step 1 compares against the failed version and misses its changes.
 - **Any package was pushed, or you cannot tell:** the version is spent. The feeds cannot publish six packages as one unit, so fix the cause and release the next version.
 
 ## Report
