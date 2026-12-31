@@ -61,7 +61,8 @@ Before acting on any task below, read its reference:
 | --- | --- |
 | Read a `make prove` base log, select a consumer SDK, or write a test that creates a consumer `global.json` | [Build and test](docs/contributing/build-and-test.md) |
 | Change an analyzer severity, a version pin, or a test's use of real time | [Build and test](docs/contributing/build-and-test.md#analyzer-severities) |
-| Change a workflow, add a test class (it lands in a CI shard), or release | [CI and releases](docs/contributing/ci-and-releases.md) |
+| Change a workflow, or add a test class (it lands in a CI shard) | [CI and releases](docs/contributing/ci-and-releases.md) |
+| Cut, publish, or recover a release | [The release skill](.agents/skills/release/SKILL.md) |
 | Open or rewrite a pull request description | [Pull requests](docs/contributing/pull-requests.md) |
 
 ## Documentation
