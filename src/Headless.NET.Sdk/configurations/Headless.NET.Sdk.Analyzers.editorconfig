@@ -23,8 +23,8 @@ global_level = 0
 dotnet_diagnostic.CA1000.severity = suggestion
 # CA1002: Do not expose generic lists (performance preference)
 dotnet_diagnostic.CA1002.severity = none
-# CA1008: Enums should have zero value
-dotnet_diagnostic.CA1008.severity = suggestion
+# CA1008: Enums should have zero value (a persisted enum without a None value starts at 1 on purpose)
+dotnet_diagnostic.CA1008.severity = none
 # CA1012: duplicate of MA0017, which also covers internal constructors
 dotnet_diagnostic.CA1012.severity = none
 # CA1019: Define accessors for attribute arguments
